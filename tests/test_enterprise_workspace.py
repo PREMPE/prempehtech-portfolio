@@ -160,9 +160,26 @@ class EnterpriseWorkspaceTests(unittest.TestCase):
         p.locator('.ticket-reopen').click()
         self.assertTrue(p.locator('#vmMission').evaluate('(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+30,r.y+80))}'))
         p.locator('[data-task-app=network]').click()
+        # Real Windows path: Control Panel > Network and Internet > Network and Sharing Center
+        # > Change adapter settings > Ethernet0 > Properties > IPv4 > Properties.
+        win.locator('[data-rt-cat=network]').click()
+        win.locator('.rt-link-h[data-rt-go=nsc]').click()
+        win.locator('[data-rt-cmd=adapter-settings]').click()
+        win.locator('[data-rt-adapter=Ethernet0]').click(button='right')
+        p.locator('.rt-menu [data-rt-cmd=props]').click()
+        p.locator('[data-rt-item=ipv4] span').dblclick()
+        ipv4 = p.locator('.rt-dlg[data-rt-dlg=net-ipv4]')
+        ipv4.locator('[data-rt-field=ip-static]').check()
+        # A typo is rejected the way Windows rejects it, without touching the lab state.
+        ipv4.locator('[data-rt-field=ip]').fill('192.168.10.300')
+        ipv4.locator('[data-rt-act=ok]').click()
+        p.locator('.rt-msgbox [data-rt-msg=OK]').click()
         for key,value in {'ip':'192.168.10.10','mask':'255.255.255.0','gateway':'192.168.10.1','dns':'192.168.10.53'}.items():
-            win.locator(f'[data-field="n1cfg:{key}"]').fill(value)
-        win.locator('[data-submit-task=n1cfg]').click()
+            ipv4.locator(f'[data-rt-field={key}]').fill(value)
+        ipv4.locator('[data-rt-act=ok]').click()
+        self.assertFalse(p.evaluate("PrempehDesktopLab.getRuntime().taskState.n1cfg||false"))
+        p.locator('.rt-dlg[data-rt-dlg=net-props] [data-rt-act=ok]').click()
+        self.assertTrue(p.evaluate("PrempehDesktopLab.getRuntime().taskState.n1cfg"))
         self.app('Command Prompt')
         inp = p.locator('[data-terminal-form=cmd] input')
         for cmd in ['ping 192.168.10.1','ping 10.0.0.10','nslookup intranet.corp.local']:
