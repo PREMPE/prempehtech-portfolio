@@ -880,7 +880,14 @@
     if (root && !root.dataset.rtIsolated) { root.dataset.rtIsolated = '1'; ['contextmenu', 'dblclick'].forEach(t => root.addEventListener(t, e => e.stopPropagation())); }
   }
   function sweep() {
-    $$('#vmDesktop .vm-window').forEach(w => { if (MODULES[w.dataset.app] && !w.querySelector('.rt-root')) mount(w); });
+    const lab = rt().current;
+    $$('#vmDesktop .vm-window').forEach(w => {
+      if (!MODULES[w.dataset.app]) return;
+      // A console left open from another lab (or an earlier attempt) starts fresh for this lab.
+      if (w._rtLab && w._rtLab !== lab) { Object.keys(w).filter(k => k.startsWith('_rt')).forEach(k => delete w[k]); w.querySelector('.rt-root')?.remove(); }
+      w._rtLab = lab;
+      if (!w.querySelector('.rt-root')) mount(w);
+    });
     // Dialogs belong to their console: close them when it closes or a new lab starts.
     $$('.rt-dlg[data-rt-app]').forEach(d => { if (!document.querySelector(`#vmDesktop .vm-window[data-app="${d.dataset.rtApp}"]`)) d.remove(); });
   }

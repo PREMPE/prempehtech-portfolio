@@ -18,16 +18,21 @@ class LabEnvironmentTests(unittest.TestCase):
         self.tasks=self.page.evaluate('PrempehDesktopLab.getRuntime().current.data.tasks')
         for t in self.tasks[:2]:self.submit(t)
 
-    def dns_dialog(self):
-        win=self.open_tool('dns');win.get_by_role('button',name='New / Edit host (A)…').click()
-        return self.page.get_by_role('dialog',name='Host record properties')
+    def new_host(self,name,ip):
+        # DNS Manager: right-click the zone > New Host (A or AAAA)... > Add Host > OK > Done.
+        p=self.page;win=self.open_tool('dns')
+        win.locator('[data-rt-node="zone:corp.local"]').click(button='right')
+        p.locator('.rt-menu [data-rt-cmd="new-host"]').click()
+        d=p.get_by_role('dialog',name='New Host')
+        d.locator('[data-rt-field=hostname]').fill(name);d.locator('[data-rt-field=hostip]').fill(ip)
+        d.locator('[data-rt-act=add]').click();p.locator('.rt-msgbox [data-rt-msg=OK]').click()
+        d.locator('[data-rt-act=done]').click()
 
     def test_wrong_dns_affects_lookup_and_backup_restores_actual_state(self):
         p=self.page;self.launch_dns();self.submit(self.tasks[2])
         p.locator('[data-lab-environment]').click();environment=p.get_by_role('dialog',name='Lab Environment')
         environment.get_by_role('button',name='Create configuration backup',exact=True).click();environment.get_by_role('button',name='Close',exact=True).click()
-        d=self.dns_dialog();d.get_by_label('Host name',exact=True).fill('files');d.get_by_label('IP address',exact=True).fill('10.0.0.99')
-        d.get_by_role('button',name='Apply changes',exact=True).click();d.get_by_role('button',name='Close',exact=True).click()
+        self.new_host('files','10.0.0.99')
         self.assertFalse(p.evaluate('PrempehDesktopLab.getRuntime().taskState.n2dns'))
         win=self.open_tool('cmd');win.locator('form input').fill('nslookup files.corp.local');win.locator('form input').press('Enter')
         self.assertIn('Address: 10.0.0.99',win.locator('[data-terminal-output]').inner_text())
@@ -46,9 +51,8 @@ class LabEnvironmentTests(unittest.TestCase):
         p=self.page;self.launch_dns();self.app('Lab Environment')
         p.locator('.lab-network-diagram').get_by_role('button',name='Open DNS Manager',exact=True).click()
         win=p.locator('.vm-window[data-app=dns]')
-        win.locator('.pt-tree').click(button='right');p.get_by_role('menuitem',name='New host (A): Create the missing A record').click()
-        d=p.get_by_role('dialog',name='Host record properties');d.get_by_label('Host name',exact=True).fill('files');d.get_by_label('IP address',exact=True).fill('10.0.0.20')
-        d.get_by_role('button',name='Validate configuration',exact=True).click();self.assertIn('Validation passed',d.inner_text());d.get_by_role('button',name='Close',exact=True).click()
+        self.new_host('files','10.0.0.20')
+        self.assertTrue(p.evaluate('PrempehDesktopLab.getRuntime().taskState.n2dns'))
         p.locator('[data-lab-environment]').click();environment=p.get_by_role('dialog',name='Lab Environment')
         device=environment.locator('.lab-device').filter(has=p.get_by_role('heading',name='Switch Console',exact=True));device.get_by_role('button',name='Power off',exact=True).click();environment.get_by_role('button',name='Close',exact=True).click()
         win=self.open_tool('cmd');win.locator('form input').fill('ping 10.0.0.20');win.locator('form input').press('Enter')
