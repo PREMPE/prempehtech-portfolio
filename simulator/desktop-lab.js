@@ -397,10 +397,17 @@ function renderSiem(id,tasks){
   return `<div class="vm-siem-app"><div class="vm-siem-top"><h3>${APP_DEFS[id].label}</h3><span>Live telemetry · CORP</span></div><div class="vm-siem-kpis"><div class="vm-siem-kpi"><span>Open alerts</span><strong>7</strong></div><div class="vm-siem-kpi"><span>High severity</span><strong>2</strong></div><div class="vm-siem-kpi"><span>Hosts reporting</span><strong>14</strong></div></div>
   ${rows.length?`<table class="vm-grid-table" style="color:#dce7ef"><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`:""}${tasks.map(taskForm).join("")}</div>`
 }
+// Startup text each console prints, matching what the real tool shows when it opens.
+function terminalBanner(appId){
+  if(appId==="powershell")return "Windows PowerShell\nCopyright (C) Microsoft Corporation. All rights reserved.\n";
+  if(appId==="switch"||appId==="router")return "\n\nPress RETURN to get started.\n\n\n";
+  if(appId==="cloudshell")return "Preparing your terminal...\nTry these commands to get started:\naws help  or  aws <command> help  or  aws <command> --cli-auto-prompt\n";
+  return "Microsoft Windows [Version 10.0.17763.6532]\n(c) 2018 Microsoft Corporation. All rights reserved.\n";
+}
 function renderTerminal(appId,tasks){
   terminalState[appId]=terminalState[appId]||{seen:{}};
   const prompt=appId==='cloudshell'?'cloudshell:~ $':appId==="powershell"?"PS C:\\Users\\Administrator>":appId==="switch"||appId==="router"?(window.PrempehEnterprise?.prompt?.(appId)||(appId==="switch"?"SW1>":"R1>")):"C:\\Users\\student>";
-  return `<div class="vm-terminal-app"><div class="vm-terminal-toolbar"><button type="button" data-terminal-help="${appId}">Command Guide</button><button type="button" data-terminal-clear="${appId}">Clear</button></div><div class="vm-terminal-output" data-terminal-output="${appId}">PrempehTech Training Console\n${prompt}</div><form class="vm-terminal-input" data-terminal-form="${appId}"><span>${prompt}</span><input autocomplete="off" spellcheck="false" placeholder="Type a command"><button class="vm-native-btn" type="submit">Enter</button></form>${tasks.map(taskForm).join("")}</div>`
+  return `<div class="vm-terminal-app"><div class="vm-terminal-toolbar"><button type="button" data-terminal-help="${appId}">Command Guide</button><button type="button" data-terminal-clear="${appId}">Clear</button></div><div class="vm-terminal-output" data-terminal-output="${appId}">${terminalBanner(appId)}</div><form class="vm-terminal-input" data-terminal-form="${appId}"><span>${prompt}</span><input autocomplete="off" spellcheck="false" placeholder="Type a command"><button class="vm-native-btn" type="submit">Enter</button></form>${tasks.map(taskForm).join("")}</div>`
 }
 
 function bindApp(win,appId){
@@ -431,7 +438,7 @@ function runTerminal(appId,raw,win){
   if(environmentalFailure){win.querySelector('[data-terminal-output]').textContent+='\n'+raw+'\n'+environmentalFailure;return;}
 
   if(appId==='cloudshell'){
-   const out=win.querySelector('[data-terminal-output]');out.textContent+='\ncloudshell:~ $ '+raw+'\n'+window.PrempehCloudLab.shell(raw)+'\ncloudshell:~ $';out.scrollTop=out.scrollHeight;return;
+   const out=win.querySelector('[data-terminal-output]');out.textContent+='\ncloudshell:~ $ '+raw+'\n'+window.PrempehCloudLab.shell(raw);out.scrollTop=out.scrollHeight;return;
   }
   const n=norm(raw),device=appId==="router"||appId==="switch";
   if((!device&&/^(show |configure terminal|enable$|ip route |vlan |switchport |interface |name )/.test(n))||(device&&/^(ipconfig|nslookup|gpupdate|gpresult|get-service|dcdiag|nltest|route print|whoami|netstat)/.test(n))){
@@ -442,7 +449,7 @@ function runTerminal(appId,raw,win){
   if(enterpriseOut!==null && enterpriseOut!==undefined){
     const out=win.querySelector("[data-terminal-output]");
     const prompt=appId==='cloudshell'?'cloudshell:~ $':appId==="powershell"?"PS C:\\Users\\Administrator>":appId==="switch"||appId==="router"?(window.PrempehEnterprise?.prompt?.(appId)||(appId==="switch"?"SW1>":"R1>")):"C:\\Users\\student>";
-    out.textContent+=(out.textContent?"\n":"")+prompt+" "+raw+"\n"+enterpriseOut+"\n"+prompt;
+    out.textContent+=(out.textContent?"\n":"")+prompt+(appId==="switch"||appId==="router"?"":" ")+raw+"\n"+enterpriseOut;
     win.querySelector(".vm-terminal-input span").textContent=prompt;
     out.scrollTop=out.scrollHeight;
     window.PrempehEnterprise?.onCommand?.(appId,raw);

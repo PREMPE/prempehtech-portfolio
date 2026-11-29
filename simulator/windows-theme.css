@@ -1,0 +1,542 @@
+/* Windows Server 2019-style theme for the Enterprise Desktop and every lab console.
+   Purely visual: it restyles the existing markup and never changes lab logic or scoring.
+   Loaded after all other simulator styles; selectors are scoped to #vmDesktop / #desktopLabShell
+   so they win over styles that other scripts inject at runtime. */
+
+:root{
+  --win-font:"Segoe UI","Segoe UI Web (West European)",Selawik,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --win-mono:Consolas,"Cascadia Mono","Lucida Console","Courier New",monospace;
+  --win-accent:#0078d7;
+  --win-accent-dark:#005a9e;
+  --win-select:#cce8ff;
+  --win-select-border:#99d1ff;
+  --win-hover:#e5f3ff;
+  --win-border:#adadad;
+  --win-face:#f0f0f0;
+  --win-text:#000;
+  --win-taskbar:#101010;
+}
+
+/* ---------- Simulator chrome around the "screen": slim remote-session bar ---------- */
+#desktopLabShell.desktop-lab-shell{background:#000;border-radius:0}
+#desktopLabShell .desktop-lab-toolbar{
+  min-height:0;height:32px;padding:0 8px;gap:10px;background:linear-gradient(#2b2b2b,#1c1c1c);
+  border-bottom:1px solid #000;color:#e6e6e6;font-family:var(--win-font)
+}
+#desktopLabShell .desktop-lab-toolbar strong{font-size:12px;font-weight:600}
+#desktopLabShell .desktop-lab-toolbar small{font-size:11px;color:#a8a8a8}
+#desktopLabShell .desktop-lab-toolbar-left>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+#desktopLabShell .desktop-lab-toolbar-left>div>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#desktopLabShell .desktop-back,#desktopLabShell .desktop-fullscreen{
+  height:24px;padding:0 10px;font:12px var(--win-font);background:#3a3a3a;color:#fff;
+  border:1px solid #555;border-radius:2px;box-shadow:none
+}
+#desktopLabShell .desktop-back:hover,#desktopLabShell .desktop-fullscreen:hover{background:#4a4a4a;border-color:#777}
+#desktopLabShell .vm-frame{border:0;border-radius:0;box-shadow:none;background:#000;padding:0}
+#desktopLabShell .vm-monitor-bar{display:none}
+#desktopLabShell.vm-fullscreen-active .vm-frame{height:calc(100vh - 32px)}
+#desktopLabShell.vm-fullscreen-active .vm-desktop{height:calc(100vh - 32px)}
+
+/* ---------- Desktop ---------- */
+#vmDesktop{font-family:var(--win-font)}
+#vmDesktop[data-wallpaper="server"]{background:#02152f url("../assets/wallpapers/server-default.svg") center / cover no-repeat!important}
+#vmDesktop[data-wallpaper="server"]::before{opacity:0}
+
+#vmDesktop .vm-desktop-icons{gap:2px 2px;grid-template-columns:repeat(2,78px);padding:4px 2px;width:166px!important}
+#vmDesktop .vm-desktop-icon{
+  width:76px;min-height:74px;padding:4px 2px 3px;border:1px solid transparent;border-radius:0;
+  background:transparent!important;box-shadow:none;color:#fff;gap:3px
+}
+#vmDesktop .vm-desktop-icon:hover{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.22)}
+#vmDesktop .vm-desktop-icon:focus-visible,#vmDesktop .vm-desktop-icon:active{background:rgba(153,209,255,.3)!important;border-color:rgba(153,209,255,.55);outline:none}
+#vmDesktop .vm-desktop-icon .vm-icon-glyph{width:40px;height:40px;background:none!important;border:0!important;box-shadow:none!important}
+#vmDesktop .vm-desktop-icon .pt-app-icon{width:40px;height:40px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+#vmDesktop .vm-desktop-icon span:last-child{
+  font:12px/1.2 var(--win-font);color:#fff;background:none!important;padding:0;border-radius:0;
+  text-shadow:0 0 2px #000,0 1px 2px #000,0 0 6px rgba(0,0,0,.7);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word
+}
+#vmDesktop .vm-desktop-icon:hover span:last-child,#vmDesktop .vm-desktop-icon:focus-visible span:last-child{-webkit-line-clamp:5}
+
+/* ---------- Taskbar ---------- */
+#vmDesktop .vm-taskbar{
+  height:40px;background:rgba(16,16,16,.97)!important;backdrop-filter:none;border-top:0;
+  font-family:var(--win-font)
+}
+#vmDesktop .vm-windows{bottom:40px}
+#vmDesktop .vm-start{
+  width:48px;height:40px;flex:0 0 48px;border:0;border-radius:0;background:transparent!important;
+  color:transparent!important;font-size:0;position:relative
+}
+#vmDesktop .vm-start::before{
+  content:"";position:absolute;inset:0;margin:auto;width:17px;height:17px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M12 1.8 21 7v10l-9 5.2L3 17V7z'/%3E%3Cpath d='M12 7.4 16.6 10v5L12 17.6 7.4 15v-5z' fill='%23fff' stroke='none'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#vmDesktop .vm-start:hover{background:#2b2b2b!important}
+#vmDesktop .vm-start:hover::before{filter:drop-shadow(0 0 3px #4cc2ff)}
+#vmDesktop .win-taskbar-btn{
+  width:48px;height:40px;flex:0 0 48px;border:0;background:transparent center/16px no-repeat;cursor:default;padding:0
+}
+#vmDesktop .win-taskbar-btn:hover{background-color:#2b2b2b}
+#vmDesktop .win-search-btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.3'%3E%3Ccircle cx='9.5' cy='6.5' r='5'/%3E%3Cpath d='M6 10 1.5 14.5'/%3E%3C/svg%3E")}
+#vmDesktop .vm-taskbar-apps{gap:0}
+#vmDesktop .vm-task-app{
+  height:40px;min-width:48px;max-width:180px;padding:0 10px;gap:8px;border:0!important;border-radius:0;
+  background:transparent!important;color:#fff;font:12px var(--win-font);position:relative;box-shadow:none
+}
+#vmDesktop .vm-task-app span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vmDesktop .vm-task-app::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:2px;background:#76b9ed}
+#vmDesktop .vm-task-app:hover{background:#2b2b2b!important}
+#vmDesktop .vm-task-app.active,#vmDesktop .vm-task-app[aria-pressed="true"]{background:#333!important}
+#vmDesktop .vm-task-app.active::after{left:0;right:0;background:#9fd2ff}
+#vmDesktop .vm-task-app .pt-app-icon{width:22px;height:22px}
+#vmDesktop #workspaceTray{height:40px;align-items:stretch}
+#vmDesktop #workspaceTray button{
+  width:30px;padding:0;font-size:0;color:transparent;border-radius:0;background:transparent center/15px no-repeat
+}
+#vmDesktop #workspaceTray button:hover{background-color:#2b2b2b}
+#vmDesktop #workspaceTray button[aria-label="Task view"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Crect x='1.5' y='3.5' width='9' height='9'/%3E%3Cpath d='M12.5 3.5h2v9h-2'/%3E%3C/svg%3E")}
+#vmDesktop #workspaceTray button[aria-label="Notifications"]{order:9;width:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Cpath d='M1.5 2.5h13v8.5H7l-3.5 3v-3h-2z'/%3E%3C/svg%3E")}
+#vmDesktop #workspaceTray button[aria-label="Lock session"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Crect x='3.5' y='7.5' width='9' height='7'/%3E%3Cpath d='M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5'/%3E%3C/svg%3E")}
+#vmDesktop #workspaceTray button[aria-label="Show desktop"]{order:10;width:6px;border-left:1px solid #555;background-image:none}
+#vmDesktop .win-tray-icon{width:24px;flex:0 0 24px;background:center/15px no-repeat}
+#vmDesktop .win-tray-net{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Crect x='2.5' y='2.5' width='11' height='7'/%3E%3Cpath d='M8 9.5v3M4 13.5h8'/%3E%3C/svg%3E")}
+#vmDesktop .win-tray-vol{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Cpath d='M2 6h3l4-3.5v11L5 10H2z'/%3E%3Cpath d='M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9'/%3E%3C/svg%3E")}
+#vmDesktop .win-tray-up{width:20px;flex-basis:20px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Cpath d='m4 10 4-4 4 4'/%3E%3C/svg%3E");background-size:12px}
+#vmDesktop .vm-clock,#vmDesktop #vmClock{
+  order:8;padding:0 8px;color:#fff;font:12px/1.35 var(--win-font);text-align:center;display:flex;
+  flex-direction:column;justify-content:center;white-space:nowrap
+}
+#vmDesktop #vmClock:hover{background:#2b2b2b}
+
+/* ---------- Start menu (dark, Server 2019 layout: rail · app list · tiles) ---------- */
+#vmDesktop .vm-start-menu{
+  left:0!important;bottom:40px!important;width:min(640px,calc(100% - 8px))!important;height:min(560px,calc(100% - 48px));
+  max-height:calc(100% - 48px);border:0!important;border-radius:0!important;padding:0!important;
+  background:rgba(31,31,31,.97)!important;color:#fff!important;box-shadow:0 0 0 1px #000,4px -4px 24px rgba(0,0,0,.45);
+  display:grid!important;grid-template-columns:48px minmax(200px,250px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  overflow:hidden!important;font-family:var(--win-font)
+}
+#vmDesktop .vm-start-menu.hidden{display:none!important}
+#vmDesktop .vm-start-menu .workspace-start-head{
+  grid-column:2;grid-row:1;padding:12px 10px 6px;background:transparent!important;border:0;color:#fff
+}
+#vmDesktop .vm-start-menu .workspace-start-head strong{display:none}
+#vmDesktop .vm-start-menu .workspace-start-head label{font-size:0;color:transparent;display:block}
+#vmDesktop .vm-start-menu .workspace-start-head input{
+  width:100%;height:32px;margin:0;padding:0 10px 0 32px;font:13px var(--win-font);color:#000;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23333' stroke-width='1.3'%3E%3Ccircle cx='9.5' cy='6.5' r='5'/%3E%3Cpath d='M6 10 1.5 14.5'/%3E%3C/svg%3E") 9px center/14px no-repeat;
+  border:2px solid #fff;border-radius:0;outline:none
+}
+#vmDesktop .vm-start-menu .workspace-start-head input:focus{border-color:var(--win-accent)}
+#vmDesktop .vm-start-menu .workspace-start-apps{
+  grid-column:2;grid-row:2;display:flex!important;flex-direction:column;gap:0;padding:4px 0 12px;overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#666 transparent
+}
+#vmDesktop .vm-start-menu .workspace-start-apps::before{content:"Apps";display:block;padding:8px 14px 6px;font-size:12px;color:#ddd}
+#vmDesktop .vm-start-menu .workspace-start-apps button{
+  display:flex!important;align-items:center;gap:10px;width:100%;min-height:36px;padding:2px 12px;margin:0;
+  background:transparent!important;color:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  font:13px var(--win-font);text-align:left
+}
+#vmDesktop .vm-start-menu .workspace-start-apps button:hover,#vmDesktop .vm-start-menu .workspace-start-apps button:focus-visible{background:#3d3d3d!important;outline:none}
+#vmDesktop .vm-start-menu .workspace-start-apps .pt-app-icon{
+  width:32px;height:32px;padding:4px;background:var(--win-accent);box-sizing:border-box;flex:0 0 32px
+}
+#vmDesktop .vm-start-menu .workspace-start-foot{
+  grid-column:1;grid-row:1 / span 2;display:flex!important;flex-direction:column;justify-content:flex-end;gap:0;padding:0 0 6px;
+  background:transparent!important;border:0!important
+}
+#vmDesktop .vm-start-menu .workspace-start-foot>span{display:none}
+#vmDesktop .vm-start-menu .workspace-start-foot button{
+  width:48px;height:44px;padding:0;margin:0;font-size:0;color:transparent!important;border:0!important;border-radius:0!important;
+  background:transparent center/16px no-repeat!important;box-shadow:none!important;position:relative
+}
+#vmDesktop .vm-start-menu .workspace-start-foot button:hover{background-color:#3d3d3d!important}
+#vmDesktop .vm-start-menu .workspace-start-foot button:nth-of-type(1){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Crect x='3.5' y='7.5' width='9' height='7'/%3E%3Cpath d='M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5'/%3E%3C/svg%3E")!important}
+#vmDesktop .vm-start-menu .workspace-start-foot button:nth-of-type(2){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Cpath d='M13.5 8A5.5 5.5 0 1 1 11 3.4'/%3E%3Cpath d='M9 1.5h3v3'/%3E%3C/svg%3E")!important}
+#vmDesktop .vm-start-menu .workspace-start-foot button[data-exit]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff'%3E%3Cpath d='M8 1.5v6'/%3E%3Cpath d='M4.6 3.6a5.5 5.5 0 1 0 6.8 0'/%3E%3C/svg%3E")!important}
+#vmDesktop .vm-start-menu .workspace-start-foot button[title]:hover::after,
+#vmDesktop .vm-start-menu .workspace-start-foot button[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;left:52px;top:50%;transform:translateY(-50%);padding:5px 9px;background:#2b2b2b;border:1px solid #767676;
+  color:#fff;font:12px var(--win-font);white-space:nowrap;z-index:2
+}
+#vmDesktop .win-start-rail-top{grid-column:1;grid-row:1 / span 2;align-self:start;display:flex;flex-direction:column;z-index:1}
+#vmDesktop .win-start-rail-top span{width:48px;height:44px;background:center/16px no-repeat}
+#vmDesktop .win-start-rail-top .menu{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23fff'%3E%3Cpath d='M1 4h14M1 8h14M1 12h14'/%3E%3C/svg%3E")}
+#vmDesktop .win-start-tiles{grid-column:3;grid-row:1 / span 2;padding:12px 12px 12px 6px;overflow:auto}
+#vmDesktop .win-start-tiles h4{margin:0 0 8px;padding:6px 2px 4px;font:400 12px var(--win-font);color:#fff}
+#vmDesktop .win-start-tiles>div{display:grid;grid-template-columns:repeat(3,96px);grid-auto-rows:96px;gap:4px}
+#vmDesktop .win-start-tile{
+  position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6px 8px;
+  background:var(--win-accent);color:#fff;border:2px solid transparent;font:12px/1.2 var(--win-font);text-align:left;cursor:pointer;overflow:hidden
+}
+#vmDesktop .win-start-tile:hover{border-color:rgba(255,255,255,.45)}
+#vmDesktop .win-start-tile img{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:36px;height:36px}
+#vmDesktop .win-start-tile span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- Windows: frame and title bar ---------- */
+#vmDesktop .vm-window,#vmDesktop .workspace-window{
+  border:1px solid #6f6f6f!important;border-radius:0!important;background:#fff;color:#000;font:12px var(--win-font);
+  box-shadow:0 0 0 1px rgba(0,0,0,.05),0 7px 26px rgba(0,0,0,.42)!important;overflow:hidden
+}
+#vmDesktop .vm-window.workspace-focused,#vmDesktop .workspace-window.workspace-focused{border-color:var(--win-accent)!important}
+#vmDesktop .vm-window .vm-titlebar,#vmDesktop .workspace-window .vm-titlebar{
+  height:31px;flex:0 0 31px;padding:0 0 0 8px;background:#fff!important;color:#999!important;border-bottom:0!important;
+  font:12px var(--win-font);box-shadow:none
+}
+#vmDesktop .workspace-focused>.vm-titlebar{background:#fff!important;color:#000!important}
+#vmDesktop .vm-title-left{gap:7px;font-weight:400!important;font-size:12px;min-width:0}
+#vmDesktop .vm-title-left>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vmDesktop .vm-title-left .pt-app-icon,#vmDesktop .vm-title-icon,#vmDesktop .vm-title-icon .pt-app-icon{width:16px!important;height:16px!important;background:none!important;border:0!important;padding:0!important}
+#vmDesktop .vm-window-controls{display:flex;height:100%;gap:0}
+#vmDesktop .vm-window .vm-window-controls button,#vmDesktop .workspace-window .vm-window-controls button{
+  width:46px;height:31px;padding:0;margin:0;border:0!important;border-radius:0!important;background:transparent center/10px no-repeat!important;
+  color:transparent!important;font-size:0!important;box-shadow:none!important;min-width:0
+}
+#vmDesktop :is(.vm-window,.workspace-window) .vm-window-controls button.vm-min{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='%23000'%3E%3Cpath d='M0 5.5h10'/%3E%3C/svg%3E")!important}
+#vmDesktop :is(.vm-window,.workspace-window) .vm-window-controls button.vm-max{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000'%3E%3Crect x='.5' y='.5' width='9' height='9'/%3E%3C/svg%3E")!important}
+#vmDesktop .maximized .vm-window-controls button.vm-max.vm-max{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000'%3E%3Crect x='.5' y='2.5' width='7' height='7'/%3E%3Cpath d='M2.5 2.5v-2h7v7h-2'/%3E%3C/svg%3E")!important}
+#vmDesktop :is(.vm-window,.workspace-window) .vm-window-controls button.vm-close{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='%23000'%3E%3Cpath d='m0 0 10 10M10 0 0 10'/%3E%3C/svg%3E")!important}
+#vmDesktop .vm-window .vm-window-controls button.vm-min:hover,#vmDesktop .vm-window .vm-window-controls button.vm-max:hover,#vmDesktop .workspace-window .vm-window-controls button.vm-min:hover,#vmDesktop .workspace-window .vm-window-controls button.vm-max:hover{background-color:#e5e5e5!important}
+#vmDesktop .vm-window .vm-window-controls button.vm-close:hover,#vmDesktop .workspace-window .vm-window-controls button.vm-close:hover{background-color:#e81123!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='%23fff'%3E%3Cpath d='m0 0 10 10M10 0 0 10'/%3E%3C/svg%3E")!important}
+#vmDesktop :not(.workspace-focused)>.vm-titlebar .vm-window-controls button{opacity:.45}
+
+/* ---------- Menu bar, command bar, status bar ---------- */
+#vmDesktop .vm-window .vm-menubar{
+  padding:0 2px;gap:0;background:#fff!important;border-bottom:1px solid #f0f0f0;color:#000;min-height:20px
+}
+#vmDesktop .vm-menubar summary{padding:2px 8px;border-radius:0;font:12px var(--win-font);color:#000}
+#vmDesktop .vm-menubar details[open] summary,#vmDesktop .vm-menubar summary:hover{background:var(--win-select)!important;outline:1px solid var(--win-select-border)}
+#vmDesktop .console-menu{width:auto;min-width:180px;padding:2px;border:1px solid #ccc;border-radius:0;background:#f2f2f2;box-shadow:2px 2px 4px rgba(0,0,0,.3)}
+#vmDesktop .console-menu button{
+  display:block;width:100%;padding:3px 30px 3px 28px!important;text-align:left;font:12px var(--win-font)!important;color:#000!important;
+  background:transparent!important;border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important
+}
+#vmDesktop .console-menu button:hover{background:#91c9f7!important;border-color:#91c9f7!important}
+
+#vmDesktop .win-mmc-toolbar{
+  display:flex;align-items:center;gap:1px;padding:2px 4px;background:#fff;border-bottom:1px solid #e3e3e3;flex:0 0 auto;user-select:none
+}
+#vmDesktop .win-mmc-toolbar i{
+  width:24px;height:22px;border:1px solid transparent;background:center/16px no-repeat;opacity:.95
+}
+#vmDesktop .win-mmc-toolbar i:hover{background-color:var(--win-hover);border-color:#cce4f7}
+#vmDesktop .win-mmc-toolbar i.off{opacity:.35;pointer-events:none}
+#vmDesktop .win-mmc-toolbar b{width:1px;height:18px;margin:0 3px;background:#d0d0d0}
+#vmDesktop .win-mmc-toolbar .back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232f7bd1'/%3E%3Cpath d='M9.5 4.5 6 8l3.5 3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .fwd{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232f7bd1'/%3E%3Cpath d='M6.5 4.5 10 8l-3.5 3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .up{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.5h5l1 1.5h7v7.5h-13z' fill='%23f3c64a' stroke='%23c89a1c'/%3E%3Cpath d='M8 12V7.5M5.8 9.5 8 7.3l2.2 2.2' fill='none' stroke='%23333' stroke-width='1.2'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .tree{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.5' width='13' height='11' fill='%23fff' stroke='%23555'/%3E%3Crect x='2' y='3' width='4' height='10' fill='%23c9def5'/%3E%3Cpath d='M6.5 3v10' stroke='%23555'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .refresh{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232a8a2a' stroke-width='1.6'%3E%3Cpath d='M13 8a5 5 0 1 1-1.6-3.7'/%3E%3Cpath d='M12 1.5v3.3H8.7' /%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .export{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='1.5' width='9' height='13' fill='%23fff' stroke='%23666'/%3E%3Cpath d='M5 5h4M5 7.5h4M5 10h3' stroke='%23999'/%3E%3Cpath d='M10 9h5M13 7l2 2-2 2' fill='none' stroke='%232f7bd1' stroke-width='1.3'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .props{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.5' width='13' height='11' fill='%23fff' stroke='%23666'/%3E%3Cpath d='M1.5 5.5h13' stroke='%23666'/%3E%3Cpath d='M4 8h8M4 10.5h6' stroke='%232f7bd1'/%3E%3C/svg%3E")}
+#vmDesktop .win-mmc-toolbar .help{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='1.5' width='13' height='13' fill='%23fff' stroke='%23777'/%3E%3Ctext x='8' y='12.2' font-family='Segoe UI,Arial' font-size='10' font-weight='700' fill='%232f7bd1' text-anchor='middle'%3E%3F%3C/text%3E%3C/svg%3E")}
+
+#vmDesktop .win-cmdbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:3px 6px;background:#f5f6f7;border-bottom:1px solid #dadada;flex:0 0 auto;
+  font:12px var(--win-font);color:#000
+}
+#vmDesktop .win-cmdbar .console-location{display:flex;align-items:center;gap:2px;padding:0;margin:0;background:transparent!important;border:0!important;font-size:12px;order:3;margin-left:auto}
+#vmDesktop .win-cmdbar .console-location>span{display:none}
+#vmDesktop .win-cmdbar .console-location button{
+  height:22px;padding:0 8px!important;font:12px var(--win-font)!important;color:#000!important;background:transparent!important;
+  border:1px solid transparent!important;border-radius:0!important;box-shadow:none!important
+}
+#vmDesktop .win-cmdbar .console-location button:hover{background:var(--win-hover)!important;border-color:#cce4f7!important}
+#vmDesktop .win-cmdbar .console-task-nav{display:flex;align-items:center;gap:6px;margin:0;padding:0;background:transparent!important;border:0!important;font:12px var(--win-font);color:#000;order:1}
+#vmDesktop .win-cmdbar .lab-tools{display:flex;align-items:center;gap:6px;margin:0;padding:0;background:transparent!important;border:0!important;order:2}
+#vmDesktop .win-cmdbar select{height:22px!important;min-height:0!important;max-width:240px;padding:0 20px 0 4px!important;font:12px var(--win-font)!important}
+#vmDesktop .win-cmdbar .lab-tools button{height:22px!important;padding:0 10px!important}
+
+#vmDesktop .console-status{
+  display:flex;justify-content:space-between;gap:12px;padding:2px 8px!important;min-height:22px;align-items:center;
+  background:#f0f0f0!important;border-top:1px solid #d7d7d7!important;color:#000!important;font:12px var(--win-font)!important
+}
+#vmDesktop .console-status>span+span{padding-left:12px;border-left:1px solid #c9c9c9}
+
+/* ---------- Common Win32 controls inside windows ---------- */
+#vmDesktop .vm-window input:not([type=checkbox]):not([type=radio]),
+#vmDesktop .vm-window select,#vmDesktop .vm-window textarea,
+#vmDesktop .workspace-window input:not([type=checkbox]):not([type=radio]),
+#vmDesktop .workspace-window select,#vmDesktop .workspace-window textarea{
+  min-height:23px;padding:2px 5px;font:12px var(--win-font);color:#000;background-color:#fff;
+  border:1px solid #7a7a7a;border-radius:0!important;box-shadow:none;color-scheme:light
+}
+#vmDesktop .vm-window input:hover,#vmDesktop .vm-window select:hover,#vmDesktop .workspace-window input:hover,#vmDesktop .workspace-window select:hover{border-color:#171717}
+#vmDesktop .vm-window input:focus,#vmDesktop .vm-window select:focus,#vmDesktop .vm-window textarea:focus,
+#vmDesktop .workspace-window input:focus,#vmDesktop .workspace-window select:focus,#vmDesktop .workspace-window textarea:focus{border-color:var(--win-accent);outline:none}
+#vmDesktop .vm-window button,#vmDesktop .workspace-window .workspace-body button,
+#vmDesktop .vm-native-btn,.console-properties button,.lab-environment-dialog button{
+  min-height:23px;padding:2px 14px;font:12px var(--win-font)!important;color:#000!important;background:#e1e1e1!important;
+  border:1px solid #adadad!important;border-radius:0!important;box-shadow:none!important;text-shadow:none;cursor:default
+}
+#vmDesktop .vm-window button:hover,#vmDesktop .workspace-window .workspace-body button:hover,#vmDesktop .vm-native-btn:hover,
+.console-properties button:hover,.lab-environment-dialog button:hover{background:#e5f1fb!important;border-color:var(--win-accent)!important}
+#vmDesktop .vm-window button:active,#vmDesktop .vm-native-btn:active{background:#cce4f7!important;border-color:var(--win-accent-dark)!important}
+#vmDesktop .vm-native-btn.primary,#vmDesktop .vm-window button.primary{border:1px solid var(--win-accent)!important;box-shadow:inset 0 0 0 1px var(--win-accent)!important;min-width:75px}
+#vmDesktop .vm-window button:disabled,#vmDesktop .vm-native-btn:disabled{color:#838383!important;background:#ccc!important;border-color:#bfbfbf!important}
+#vmDesktop .vm-window ::-webkit-scrollbar,#vmDesktop .workspace-window ::-webkit-scrollbar{width:17px;height:17px;background:#f0f0f0}
+#vmDesktop .vm-window ::-webkit-scrollbar-thumb,#vmDesktop .workspace-window ::-webkit-scrollbar-thumb{background:#cdcdcd;border:4px solid #f0f0f0;border-width:0 4px}
+#vmDesktop .vm-window ::-webkit-scrollbar-thumb:hover{background:#a6a6a6}
+
+/* Group boxes / property-sheet panels used by every task form */
+#vmDesktop .vm-form-panel{
+  position:relative;margin:16px 4px 10px;padding:14px 12px 10px;background:transparent!important;color:#000!important;
+  border:1px solid #dcdcdc!important;border-radius:0!important;box-shadow:none!important
+}
+#vmDesktop .vm-form-panel h5{
+  position:absolute;top:-9px;left:8px;margin:0;padding:0 4px;background:var(--panel-bg,#fff);color:#000;
+  font:400 12px var(--win-font);letter-spacing:0;text-transform:none
+}
+#vmDesktop .vm-form-grid{gap:8px 14px}
+#vmDesktop .vm-form-grid label{font:12px var(--win-font);color:#000;gap:3px}
+#vmDesktop .vm-action-row{justify-content:flex-end;gap:7px;margin-top:10px}
+#vmDesktop .vm-native-btn.help{margin-right:auto}
+#vmDesktop .vm-task-feedback{font:12px var(--win-font);border-radius:0}
+#vmDesktop .vm-task-feedback.ok{color:#107c10;background:#dff6dd;border:1px solid #9fd89f}
+#vmDesktop .vm-task-feedback.bad{color:#a4262c;background:#fde7e9;border:1px solid #f1bbbc}
+
+/* ---------- MMC snap-ins: ADUC, DNS, DHCP, GPMC, Services, Firewall, Server Manager, Event Viewer ---------- */
+#vmDesktop .vm-window .vm-app-body{background:#fff;color:#000;font:12px var(--win-font)}
+#vmDesktop .pt-console{border-bottom:1px solid #a0a0a0;grid-template-columns:200px minmax(0,1fr);min-height:220px;color:#000}
+#vmDesktop .pt-tree{
+  padding:3px 0;background:#fff!important;border-right:1px solid #a0a0a0;font:12px var(--win-font);color:#000;overflow:auto
+}
+#vmDesktop .pt-tree b{
+  display:block;padding:1px 4px 1px 22px;font-weight:400;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='3.5' width='13' height='9' fill='%23d8e9fb' stroke='%23477cb8'/%3E%3Cpath d='M4 13.5h8' stroke='%23477cb8'/%3E%3C/svg%3E") 4px center/14px no-repeat
+}
+#vmDesktop .pt-tree span{
+  display:block;padding:1px 4px 1px 40px;margin:0;border:1px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 3.5h5l1.2 1.5h6.8v8.5h-13z' fill='%23f8d775' stroke='%23d1a83a'/%3E%3C/svg%3E") 22px center/14px no-repeat
+}
+#vmDesktop .pt-tree span:hover{background-color:var(--win-hover)}
+#vmDesktop .pt-tree span.sel{background-color:var(--win-select);border-color:var(--win-select-border)}
+#vmDesktop .pt-work{padding:0!important;color:#000;font:12px var(--win-font)}
+#vmDesktop .pt-work h3{margin:0;padding:4px 8px;font:600 12px var(--win-font);background:#fff;border-bottom:1px solid #e5e5e5}
+#vmDesktop .pt-work p{margin:6px 8px}
+#vmDesktop .pt-work table,#vmDesktop .vm-grid-table,#vmDesktop .vm-event-table{width:100%;border-collapse:collapse;font:12px var(--win-font);color:#000!important;background:#fff}
+#vmDesktop .pt-work th,#vmDesktop .vm-grid-table th,#vmDesktop .vm-event-table th,#vmDesktop .pt-work tr:first-child>th{
+  padding:3px 8px!important;text-align:left;font-weight:400;color:#4c607a;background:#fff!important;
+  border:0!important;border-right:1px solid #e5e5e5!important;border-bottom:1px solid #e5e5e5!important;white-space:nowrap
+}
+#vmDesktop .pt-work td,#vmDesktop .vm-grid-table td,#vmDesktop .vm-event-table td{
+  padding:2px 8px!important;border:0!important;color:#000;background-color:transparent;vertical-align:middle
+}
+#vmDesktop .pt-work tr:hover>td,#vmDesktop .vm-grid-table tr:hover>td,#vmDesktop .vm-event-table tr:hover>td{background-color:var(--win-hover)}
+#vmDesktop .pt-work tr.sel>td,#vmDesktop .pt-work tr[aria-selected="true"]>td{background-color:var(--win-select)}
+#vmDesktop .pt-work td:first-child{padding-left:26px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='2.5' width='11' height='11' fill='%23fff' stroke='%23777'/%3E%3Cpath d='M5 6h6M5 8.5h6M5 11h4' stroke='%232f7bd1'/%3E%3C/svg%3E") 6px center/14px no-repeat}
+#vmDesktop .vm-window[data-app="aduc"] .pt-work td:first-child{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3' fill='%23f2c48d' stroke='%23a66d2c'/%3E%3Cpath d='M2.5 15c0-3.5 2.5-5.5 5.5-5.5s5.5 2 5.5 5.5z' fill='%233d7cc9' stroke='%23224f86'/%3E%3C/svg%3E")}
+#vmDesktop .vm-window[data-app="services"] .pt-work td:first-child{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='%23c7c7c7' stroke='%23666'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23fff' stroke='%23666'/%3E%3Cpath d='M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3' stroke='%23666' stroke-width='1.5'/%3E%3C/svg%3E")}
+#vmDesktop .vm-window[data-app="dns"] .pt-work td:first-child,#vmDesktop .vm-window[data-app="dhcp"] .pt-work td:first-child{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='3.5' width='11' height='9' fill='%23e9f1fb' stroke='%23477cb8'/%3E%3Cpath d='M4.5 6.5h7M4.5 9.5h5' stroke='%23477cb8'/%3E%3C/svg%3E")}
+#vmDesktop .vm-window[data-app="event"] .pt-work td:first-child{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%232f7bd1'/%3E%3Cpath d='M8 7v5' stroke='%23fff' stroke-width='1.8'/%3E%3Ccircle cx='8' cy='4.6' r='1' fill='%23fff'/%3E%3C/svg%3E")}
+
+/* Configuration & verification area under a console: looks like an Actions/properties pane */
+#vmDesktop .pt-project-actions{background:#f0f0f0;padding:0 0 6px;--panel-bg:#f0f0f0;border-top:1px solid #a0a0a0}
+#vmDesktop .pt-project-actions>h4{margin:0;padding:4px 8px;font:600 12px var(--win-font);color:#000;background:linear-gradient(#f7f7f7,#e7e7e7);border-bottom:1px solid #c9c9c9}
+#vmDesktop .vm-mmc{background:#fff;border:0;color:#000;grid-template-columns:200px minmax(0,1fr)}
+#vmDesktop .pt-project-actions .vm-mmc{background:#f0f0f0}
+#vmDesktop .vm-tree{background:#fff!important;border-right:1px solid #a0a0a0!important;padding:3px 0!important;font:12px var(--win-font)!important;color:#000!important}
+#vmDesktop .vm-tree-node{padding:1px 6px!important;margin:0!important;border:1px solid transparent;border-radius:0!important;color:#000!important;font:12px var(--win-font)!important;background:transparent!important}
+#vmDesktop .vm-tree-node:hover{background:var(--win-hover)!important}
+#vmDesktop .vm-tree-node.active{background:var(--win-select)!important;border-color:var(--win-select-border);color:#000!important;font-weight:400!important}
+#vmDesktop .vm-detail{padding:6px 10px!important;background:transparent!important;color:#000}
+#vmDesktop .vm-detail h4{margin:2px 0 0;font:600 13px var(--win-font);color:#000}
+#vmDesktop .vm-detail>p{margin:0 0 4px;color:#555;font-size:12px}
+
+/* Server Manager header (injected for the Server Manager window) */
+#vmDesktop .win-srvmgr-head{
+  display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;background:#2d2d30;color:#fff;flex:0 0 auto;font-family:var(--win-font)
+}
+#vmDesktop .win-srvmgr-head .nav{width:26px;height:26px;border:2px solid #ddd;border-radius:50%;position:relative;opacity:.9}
+#vmDesktop .win-srvmgr-head .nav::before{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-left:2px solid #ddd;border-bottom:2px solid #ddd;transform:translateX(2px) rotate(45deg)}
+#vmDesktop .win-srvmgr-head .nav.f{opacity:.4}
+#vmDesktop .win-srvmgr-head .nav.f::before{transform:translateX(-2px) rotate(-135deg)}
+#vmDesktop .win-srvmgr-head h2{margin:0 0 0 8px;font:300 19px var(--win-font);color:#fff;white-space:nowrap}
+#vmDesktop .win-srvmgr-head h2 b{font-weight:300;margin:0 6px;font-size:13px;vertical-align:2px}
+#vmDesktop .win-srvmgr-head nav{margin-left:auto;display:flex;gap:16px;font-size:12px}
+#vmDesktop .vm-window[data-app="server"] .pt-tree{background:#f0f0f0!important;padding-top:6px}
+#vmDesktop .vm-window[data-app="server"] .pt-tree span{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3.5' y='1.5' width='9' height='13' fill='%23e6e6e6' stroke='%23555'/%3E%3Cpath d='M5.5 4.5h5M5.5 7h5' stroke='%23555'/%3E%3C/svg%3E")}
+#vmDesktop .vm-window[data-app="server"] .pt-tree span.sel{background-color:#1979ca;color:#fff;border-color:#1979ca}
+#vmDesktop .vm-window[data-app="server"] .pt-work h3{font:400 12px var(--win-font);text-transform:uppercase;padding:8px 10px 6px;border-bottom:0}
+#vmDesktop .vm-window[data-app="server"] .pt-work td{color:#1979ca}
+#vmDesktop .vm-window[data-app="server"] .pt-work td:first-child{color:#666;padding-left:10px!important;background:none}
+
+/* Event Viewer: level icons and the classic details pane look */
+#vmDesktop .vm-event-app{background:#fff;color:#000;grid-template-columns:200px minmax(0,1fr)}
+#vmDesktop .vm-event-nav{background:#fff!important;border-right:1px solid #a0a0a0!important;color:#000!important}
+#vmDesktop .vm-event-nav strong{font:400 12px var(--win-font)}
+#vmDesktop .vm-event-main{background:#fff;color:#000}
+#vmDesktop .vm-event-table tr.suspicious>td{background:#fff4ce}
+
+/* ---------- Network Connections / Settings (Windows Settings page + IPv4 Properties dialog) ---------- */
+#vmDesktop .vm-settings{background:#fff;color:#000;grid-template-columns:220px minmax(0,1fr)}
+#vmDesktop .vm-settings-nav{background:#f2f2f2!important;border:0!important;padding:10px 0!important;color:#000!important}
+#vmDesktop .vm-settings-nav strong{display:block;padding:6px 16px 12px;font:600 12px var(--win-font);color:#000}
+#vmDesktop .vm-settings-nav span{display:block;padding:9px 16px 9px 44px!important;margin:0!important;border:0!important;border-radius:0!important;font:14px var(--win-font);color:#000!important;background:transparent center/16px no-repeat!important;position:relative}
+#vmDesktop .vm-settings-nav span::before{content:"";position:absolute;left:16px;top:50%;width:16px;height:16px;margin-top:-8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000'%3E%3Crect x='2.5' y='2.5' width='11' height='8'/%3E%3Cpath d='M8 10.5v3M5 13.5h6'/%3E%3C/svg%3E") center/contain no-repeat}
+#vmDesktop .vm-settings-nav span:hover{background-color:#dadada!important}
+#vmDesktop .vm-settings-nav span.active{background-color:#dadada!important}
+#vmDesktop .vm-settings-nav span.active::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;background:var(--win-accent)}
+#vmDesktop .vm-settings-main{padding:18px 26px!important;color:#000;background:#fff}
+#vmDesktop .vm-settings-main h2{margin:0 0 6px;font:300 28px var(--win-font)!important;color:#000}
+#vmDesktop .vm-settings-main>p{font:14px var(--win-font);color:#000}
+#vmDesktop .vm-settings .vm-form-panel{
+  --panel-bg:#f0f0f0;max-width:440px;margin:22px 0 10px;padding:12px 12px 10px;background:#f0f0f0!important;
+  border:1px solid #888!important;box-shadow:0 3px 14px rgba(0,0,0,.22)!important
+}
+#vmDesktop .vm-settings .vm-form-panel h5{
+  position:static;margin:-12px -12px 10px;padding:6px 10px;background:#fff;border-bottom:1px solid #e3e3e3;font-size:12px
+}
+#vmDesktop .vm-settings .vm-form-panel h5::before{content:"Internet Protocol Version 4 (TCP/IPv4) Properties — ";color:#000}
+#vmDesktop .vm-settings .vm-form-grid{grid-template-columns:1fr!important;gap:6px;padding:12px 10px 10px;border:1px solid #dcdcdc;position:relative;margin-top:22px}
+#vmDesktop .vm-settings .vm-form-grid::before{content:"◉  Use the following IP address:";position:absolute;top:-21px;left:0;font:12px var(--win-font);color:#000}
+#vmDesktop .vm-settings .vm-form-grid label{display:grid!important;grid-template-columns:150px 150px;align-items:center}
+
+/* ---------- Terminals: Command Prompt, PowerShell, Cisco IOS console, CloudShell ---------- */
+#vmDesktop .vm-terminal-app{background:#0c0c0c;color:#ccc;display:flex;flex-direction:column;min-height:100%}
+#vmDesktop .vm-terminal-toolbar{display:flex;gap:2px;padding:2px 4px!important;background:#f0f0f0!important;border-bottom:1px solid #d7d7d7}
+#vmDesktop .vm-terminal-toolbar button{min-height:20px!important;padding:0 8px!important;background:transparent!important;border-color:transparent!important}
+#vmDesktop .vm-terminal-toolbar button:hover{background:var(--win-hover)!important;border-color:#cce4f7!important}
+#vmDesktop .vm-terminal-output{
+  margin:0!important;padding:4px 6px 0!important;min-height:180px;max-height:none;border:0!important;border-radius:0!important;
+  background:inherit!important;color:inherit!important;font:14px/1.25 var(--win-mono)!important;white-space:pre-wrap;box-shadow:none!important
+}
+#vmDesktop .vm-terminal-input{
+  display:flex;align-items:center;gap:0;margin:0!important;padding:0 6px 8px!important;background:inherit!important;border:0!important;
+  font:14px/1.25 var(--win-mono)
+}
+#vmDesktop .vm-terminal-input span{color:inherit!important;font:inherit!important;white-space:pre;background:none!important;padding:0!important}
+#vmDesktop .vm-terminal-app .vm-terminal-input input{
+  flex:1;min-width:0;height:auto;min-height:0;padding:0 0 0 1px!important;margin:0;background:transparent!important;color:inherit!important;
+  border:0!important;outline:none!important;box-shadow:none!important;font:inherit!important;caret-color:currentColor;caret-shape:underscore
+}
+#vmDesktop .vm-terminal-app .vm-terminal-input input::placeholder{color:transparent}
+#vmDesktop .vm-terminal-app .vm-terminal-input button{
+  min-height:18px!important;padding:0 8px!important;background:transparent!important;color:#c8c8c8!important;border:1px solid #555!important;font:11px var(--win-font)!important
+}
+#vmDesktop .vm-terminal-app .vm-terminal-input button:hover{color:#fff!important;border-color:#888!important}
+/* Task panels below the console keep a light property-sheet look */
+#vmDesktop .vm-terminal-app .vm-form-panel{--panel-bg:#f0f0f0;margin:0!important;padding:18px 12px 10px;background:#f0f0f0!important;border:0!important;border-top:1px solid #a0a0a0!important;font-family:var(--win-font)}
+#vmDesktop .vm-terminal-app .vm-form-panel h5{top:4px;background:transparent;font-weight:600}
+#vmDesktop .vm-terminal-app .vm-form-panel,#vmDesktop .vm-terminal-app .vm-form-panel *{font-family:var(--win-font)}
+#vmDesktop .vm-terminal-app .vm-form-panel p{color:#333}
+
+#vmDesktop .vm-window[data-app="powershell"] .vm-terminal-app{background:#012456;color:#eeedf0}
+#vmDesktop .vm-window[data-app="powershell"] .vm-terminal-app .vm-terminal-input button{border-color:#3e64a0!important;color:#dfe7f5!important}
+#vmDesktop .vm-window[data-app="switch"] .vm-terminal-app,#vmDesktop .vm-window[data-app="router"] .vm-terminal-app{background:#000;color:#bbb}
+#vmDesktop .vm-window[data-app="switch"] .vm-terminal-output,#vmDesktop .vm-window[data-app="router"] .vm-terminal-output,
+#vmDesktop .vm-window[data-app="switch"] .vm-terminal-input,#vmDesktop .vm-window[data-app="router"] .vm-terminal-input{font:13px/1.2 "Courier New",Courier,var(--win-mono)!important}
+#vmDesktop .vm-window[data-app="cloudshell"] .vm-terminal-app{background:#16191f;color:#d5dbdb}
+#vmDesktop .vm-window[data-app="cloudshell"] .vm-terminal-toolbar{background:#232f3e!important;border-color:#16191f}
+#vmDesktop .vm-window[data-app="cloudshell"] .vm-terminal-toolbar button{color:#fff!important}
+#vmDesktop .vm-window[data-app="cloudshell"] .vm-terminal-toolbar button:hover{background:#37475a!important;border-color:transparent!important}
+#vmDesktop .vm-window[data-app="cloudshell"] .vm-terminal-input span{color:#7fc97f!important}
+/* Console-style windows: dark title bar like conhost / PuTTY */
+#vmDesktop .vm-window:is([data-app="cmd"],[data-app="powershell"],[data-app="switch"],[data-app="router"])>.vm-titlebar{background:#fff!important}
+
+/* ---------- Cloud console (AWS-style management console) ---------- */
+#vmDesktop .cloud-console{background:#f2f3f3;color:#16191f;font:14px/1.4 "Amazon Ember","Helvetica Neue",Roboto,Arial,sans-serif}
+#vmDesktop .cloud-top{align-items:center;padding:0 14px!important;min-height:40px;background:#232f3e!important;color:#fff;font-size:13px}
+#vmDesktop .cloud-top b{display:flex;align-items:center;gap:14px;font-weight:700}
+#vmDesktop .cloud-top b::before{content:"";width:28px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 18'%3E%3Cpath d='M14 2 25 7.5v4L14 16 3 11.5v-4z' fill='none' stroke='%23ff9900' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
+#vmDesktop .cloud-top b::after{content:"Services";font-weight:400;padding:3px 8px;border-left:1px solid #414750}
+#vmDesktop .cloud-top span{color:#d5dbdb}
+#vmDesktop .cloud-banner{padding:8px 16px!important;background:#f1faff!important;border:0!important;border-bottom:1px solid #0073bb!important;border-left:4px solid #0073bb!important;color:#16191f;font-size:13px}
+#vmDesktop .cloud-layout{grid-template-columns:190px minmax(0,1fr);background:#f2f3f3}
+#vmDesktop .cloud-layout nav{padding:14px 0!important;background:#fff!important;border-right:1px solid #eaeded!important;box-shadow:1px 0 1px rgba(0,28,36,.1)}
+#vmDesktop .cloud-layout nav::before{content:"Management Console";display:block;padding:0 20px 12px;margin-bottom:8px;border-bottom:1px solid #eaeded;font:700 15px "Amazon Ember","Helvetica Neue",Arial,sans-serif;color:#16191f}
+#vmDesktop .cloud-layout nav button{
+  padding:5px 20px!important;font:14px "Amazon Ember","Helvetica Neue",Arial,sans-serif!important;color:#545b64!important;
+  background:transparent!important;border:0!important;border-radius:0!important;min-height:0
+}
+#vmDesktop .cloud-layout nav button:hover{color:#b84d00!important;background:transparent!important}
+#vmDesktop .cloud-layout nav button.active{color:#b84d00!important;font-weight:700;border-left:0!important}
+#vmDesktop .cloud-service-body{padding:16px 20px!important}
+#vmDesktop .cloud-service-body h3{font:700 20px "Amazon Ember","Helvetica Neue",Arial,sans-serif;color:#16191f;margin-bottom:14px}
+#vmDesktop .cloud-resource-table{background:#fff;box-shadow:0 1px 1px 0 rgba(0,28,36,.3),1px 1px 1px 0 rgba(0,28,36,.15),-1px 1px 1px 0 rgba(0,28,36,.15);font-size:14px}
+#vmDesktop .cloud-resource-table th{background:#fafafa!important;color:#545b64;font-weight:700;border-bottom:1px solid #eaeded!important;padding:9px 16px!important}
+#vmDesktop .cloud-resource-table td{padding:9px 16px!important;border-bottom:1px solid #eaeded!important;color:#16191f}
+#vmDesktop .cloud-console .vm-form-panel{
+  --panel-bg:#fff;margin:16px 0!important;padding:0 0 16px!important;background:#fff!important;border:0!important;
+  box-shadow:0 1px 1px 0 rgba(0,28,36,.3),1px 1px 1px 0 rgba(0,28,36,.15),-1px 1px 1px 0 rgba(0,28,36,.15)!important
+}
+#vmDesktop .cloud-console .vm-form-panel h5{position:static;padding:14px 20px;margin:0 0 14px;background:#fafafa;border-bottom:1px solid #eaeded;font:700 18px "Amazon Ember","Helvetica Neue",Arial,sans-serif}
+#vmDesktop .cloud-console .vm-form-grid,#vmDesktop .cloud-console .vm-action-row,#vmDesktop .cloud-console .vm-task-feedback{margin-left:20px;margin-right:20px}
+#vmDesktop .cloud-console .vm-form-grid label{font:700 14px "Amazon Ember","Helvetica Neue",Arial,sans-serif;color:#16191f}
+#vmDesktop .cloud-console input:not([type=checkbox]),#vmDesktop .cloud-console select{min-height:32px!important;padding:4px 10px!important;border:1px solid #aab7b8!important;border-radius:2px!important;font:14px "Amazon Ember","Helvetica Neue",Arial,sans-serif!important;font-weight:400!important}
+#vmDesktop .cloud-console input:focus,#vmDesktop .cloud-console select:focus{border-color:#00a1c9!important;box-shadow:0 0 0 1px #00a1c9!important}
+#vmDesktop .cloud-console .vm-native-btn{min-height:32px;padding:4px 20px!important;border-radius:2px!important;font:700 14px "Amazon Ember","Helvetica Neue",Arial,sans-serif!important;color:#545b64!important;background:#fff!important;border:1px solid #545b64!important}
+#vmDesktop .cloud-console .vm-native-btn:hover{background:#fafafa!important;color:#16191f!important;border-color:#16191f!important}
+#vmDesktop .cloud-console .vm-native-btn.primary{background:#b84d00!important;border-color:#b84d00!important;color:#fff!important;box-shadow:none!important}
+#vmDesktop .cloud-console .vm-native-btn.primary:hover{background:#9c4100!important;border-color:#9c4100!important}
+
+/* ---------- Security consoles (SIEM / EDR): dark security-portal look ---------- */
+#vmDesktop .vm-siem-app{background:#faf9f8;color:#323130;font:13px var(--win-font)}
+#vmDesktop .vm-siem-top{background:#0f3d6e!important;color:#fff!important;padding:10px 14px!important;border:0!important}
+#vmDesktop .vm-siem-top h3{color:#fff;font:600 15px var(--win-font)}
+#vmDesktop .vm-siem-kpi{background:#fff!important;color:#323130!important;border:0!important;border-radius:2px!important;box-shadow:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.11)}
+#vmDesktop .vm-window:is([data-app="siem"],[data-app="endpoint"]) .pt-tree{background:#f3f2f1!important}
+#vmDesktop .vm-window:is([data-app="siem"],[data-app="endpoint"]) .pt-tree span{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 13.5 3.5v4c0 3.4-2.4 5.9-5.5 7-3.1-1.1-5.5-3.6-5.5-7v-4z' fill='%23d4e6f8' stroke='%230f6cbd'/%3E%3C/svg%3E")}
+
+/* ---------- Project ticket: a Windows app window docked to the right ---------- */
+#vmDesktop .vm-mission{
+  border:1px solid #6f6f6f!important;border-radius:0!important;background:#fff!important;color:#000;font:12px var(--win-font);
+  box-shadow:0 7px 26px rgba(0,0,0,.42)!important
+}
+#vmDesktop .vm-mission-head{background:#fff;border-bottom:1px solid #e5e5e5;padding:8px 10px}
+#vmDesktop .vm-mission-head>div>span{font:600 11px var(--win-font);letter-spacing:.02em;color:var(--win-accent)}
+#vmDesktop .vm-mission h3{font:600 15px var(--win-font);color:#000}
+#vmDesktop .vm-ticket{font:12px/1.45 var(--win-font);color:#000}
+#vmDesktop .vm-task-check{border-radius:50%;border-color:#767676}
+#vmDesktop .vm-task-item.done .vm-task-check{background:#107c10;border-color:#107c10}
+#vmDesktop .vm-progress-line{height:4px;border-radius:0;background:#e6e6e6}
+#vmDesktop .vm-progress-line span{background:#06b025;border-radius:0}
+#vmDesktop .enterprise-guide-tabs button{border-radius:0!important;font:12px var(--win-font)!important}
+#vmDesktop .enterprise-guide-tabs button.active{box-shadow:inset 0 -2px 0 var(--win-accent)!important}
+
+/* ---------- Utility windows (File Explorer, Notepad, Task Manager, Project Center …) ---------- */
+#vmDesktop .workspace-window .workspace-body{font:12px var(--win-font);color:#000;background:#fff}
+#vmDesktop .workspace-window[data-utility="notepad"] textarea,#vmDesktop .workspace-notes{font:15px/1.3 var(--win-mono)!important;border:0!important;resize:none}
+#vmDesktop .workspace-window .workspace-body h2{font:300 22px var(--win-font);color:#000}
+#vmDesktop .workspace-projects article{border-radius:0!important;border:1px solid #e1e1e1!important;box-shadow:none!important;background:#fff!important}
+#vmDesktop .workspace-projects article:hover{border-color:var(--win-accent)!important;background:#f5fafe!important}
+#vmDesktop .workspace-projects article button{background:var(--win-accent)!important;color:#fff!important;border-color:var(--win-accent)!important}
+#vmDesktop .workspace-projects article button:hover{background:var(--win-accent-dark)!important}
+#vmDesktop .workspace-practice-launch{border-radius:0!important;background:#f3f9fd!important;border:1px solid #cce4f7!important}
+
+/* Context menu, tray flyouts, toast notifications */
+#vmDesktop #workspaceContext{border-radius:0!important;background:#f2f2f2!important;border:1px solid #ccc!important;box-shadow:2px 2px 4px rgba(0,0,0,.3)!important;padding:2px!important;font:12px var(--win-font)}
+#vmDesktop #workspaceContext button{border-radius:0!important;padding:4px 26px!important;color:#000!important;background:transparent!important;font:12px var(--win-font)!important;border:1px solid transparent!important}
+#vmDesktop #workspaceContext button:hover,#vmDesktop #workspaceContext button:focus{background:#91c9f7!important;border-color:#91c9f7!important}
+#vmDesktop #workspaceTrayPanel{bottom:40px!important;right:0!important;border-radius:0!important;background:#1f1f1f!important;color:#fff!important;border:1px solid #3a3a3a!important;font-family:var(--win-font)!important}
+#vmDesktop #workspaceTrayPanel *{color:inherit}
+#vmDesktop #workspaceTrayPanel button{background:#333!important;border:1px solid #444!important;border-radius:0!important;color:#fff!important}
+#vmDesktop .vm-toast{right:12px;bottom:52px;border-radius:0;border:1px solid #3a3a3a;border-left:1px solid #3a3a3a;background:#1f1f1f;color:#fff;font:13px var(--win-font);padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#vmDesktop .vm-toast.good{border-left:4px solid #6ccb5f}
+#vmDesktop .vm-toast.bad{border-left:4px solid #ff99a4}
+.console-properties{border-radius:0!important;border:1px solid var(--win-accent)!important;font:12px var(--win-font)!important;box-shadow:0 7px 26px rgba(0,0,0,.42)!important}
+.console-properties h2{font:400 12px var(--win-font)!important;margin:-1px -1px 10px!important;padding:8px 10px!important;background:#fff;border-bottom:1px solid #eee}
+
+@media (max-width:780px){
+  #vmDesktop .vm-start-menu{grid-template-columns:48px minmax(0,1fr)!important}
+  #vmDesktop .win-start-tiles{display:none}
+  #vmDesktop .win-cmdbar select{max-width:150px}
+  #vmDesktop .pt-console,#vmDesktop .vm-mmc,#vmDesktop .vm-settings{grid-template-columns:1fr}
+  #vmDesktop .vm-settings .vm-form-grid label{grid-template-columns:1fr}
+}
+
+/* "Project Ticket" taskbar button: a normal pinned taskbar app */
+#vmDesktop .vm-taskbar .ticket-reopen{
+  height:40px!important;margin:0!important;padding:0 12px!important;background:transparent!important;color:#fff!important;
+  border:0!important;border-radius:0!important;font:12px var(--win-font)!important;position:relative
+}
+#vmDesktop .vm-taskbar .ticket-reopen::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:2px;background:#76b9ed}
+#vmDesktop .vm-taskbar .ticket-reopen:hover{background:#2b2b2b!important}
+
+/* Prompt sits right after the output, black area fills the rest (like a real console) */
+#vmDesktop .vm-terminal-output{min-height:0!important;flex:0 0 auto}
+#vmDesktop .vm-terminal-input{flex:1 0 auto;min-height:170px;align-items:flex-start!important}
+#vmDesktop .vm-terminal-app .vm-terminal-input button{align-self:flex-end;margin-bottom:-2px}
+#vmDesktop .vm-window[data-app="server"]>.win-mmc-toolbar{display:none}
+#vmDesktop .vm-desktop-icons{width:178px!important;padding-left:6px}

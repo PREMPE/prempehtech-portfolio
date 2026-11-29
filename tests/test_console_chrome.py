@@ -9,7 +9,7 @@ class ConsoleChromeTests(fixtures.LevelTwoTests):
 
     def test_default_nature_and_saved_choice(self):
         p=self.page
-        self.assertEqual(p.locator('#vmDesktop').get_attribute('data-wallpaper'),'nature-alpine-lake')
+        self.assertEqual(p.locator('#vmDesktop').get_attribute('data-wallpaper'),'server')
         self.app('Settings')
         p.locator('select[data-wallpaper]').select_option('nature-forest-canopy')
         p.reload();p.locator('#openWorkspaceBtn').click()
