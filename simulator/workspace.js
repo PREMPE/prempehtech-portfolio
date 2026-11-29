@@ -20,8 +20,9 @@
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
   const storedPrefs = read('prempeh-workspace-preferences', {});
-  const allowedWallpapers = ['blue','slate','green',...wallpapers.map(([file])=>'nature-'+file)];
-  const prefs = {wallpaper:allowedWallpapers.includes(storedPrefs?.wallpaper)&&(storedPrefs.wallpaper!=='blue'||storedPrefs.wallpaperChosen)?storedPrefs.wallpaper:'nature-alpine-lake',icons:storedPrefs?.icons!==false,wallpaperChosen:storedPrefs?.wallpaperChosen===true};
+  const allowedWallpapers = ['server','blue','slate','green',...wallpapers.map(([file])=>'nature-'+file)];
+  // Windows Server-style background is the default until the player picks another one.
+  const prefs = {wallpaper:allowedWallpapers.includes(storedPrefs?.wallpaper)&&storedPrefs.wallpaperChosen===true?storedPrefs.wallpaper:'server',icons:storedPrefs?.icons!==false,wallpaperChosen:storedPrefs?.wallpaperChosen===true};
   let top = 20, contextReturn = null;
   const windows = () => $$('.vm-window,.workspace-window', $('#vmDesktop'));
   function announce(message) {
@@ -110,7 +111,7 @@
       $('[data-refresh]',body).onclick=update;update();
     }
     if (id === 'control') {
-      body.innerHTML = '<h2>Workspace settings</h2><label>Desktop background<select data-wallpaper><option value="blue">Enterprise blue</option><option value="slate">Graphite</option><option value="green">Forest</option></select></label><div class="workspace-wallpapers" role="group" aria-label="Nature backgrounds"></div><p class="workspace-wallpaper-credit">Photography from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></p><label class="workspace-check"><input type="checkbox" data-icons> Show desktop icons</label><h3>Administrative tools</h3><div class="workspace-tools"></div><p>Tools are available for the active project. Settings apply to this browser.</p>';
+      body.innerHTML = '<h2>Workspace settings</h2><label>Desktop background<select data-wallpaper><option value="server">Windows Server (default)</option><option value="blue">Enterprise blue</option><option value="slate">Graphite</option><option value="green">Forest</option></select></label><div class="workspace-wallpapers" role="group" aria-label="Nature backgrounds"></div><p class="workspace-wallpaper-credit">Photography from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></p><label class="workspace-check"><input type="checkbox" data-icons> Show desktop icons</label><h3>Administrative tools</h3><div class="workspace-tools"></div><p>Tools are available for the active project. Settings apply to this browser.</p>';
       const photoOptions=document.createElement('optgroup');photoOptions.label='Nature photography';
       wallpapers.forEach(([file,label])=>{
         const id='nature-'+file,option=document.createElement('option');option.value=id;option.textContent=label;photoOptions.append(option);
