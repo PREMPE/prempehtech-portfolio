@@ -48,7 +48,7 @@ class IntermediateLabsTests(unittest.TestCase):
                         self.submit(t)
                         self.assertFalse(p.evaluate('(id)=>PrempehDesktopLab.getRuntime().taskState[id]',t['id']))
                     first=tasks[0];win=self.open_tool(first['app'])
-                    win.locator(f'[data-submit-task="{first["id"]}"]').click()
+                    legacy.press_submit(win,first['id'])
                     self.assertFalse(p.evaluate('(id)=>PrempehDesktopLab.getRuntime().taskState[id]',first['id']))
                     for t in tasks:
                         self.submit(t)

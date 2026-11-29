@@ -53,6 +53,18 @@ class WalkthroughTests(unittest.TestCase):
                 entry=win.locator('form input');entry.fill(s['command']);entry.press('Enter')
                 output=win.locator('[data-terminal-output]').inner_text().split(s['command'])[-1]
                 self.assertNotIn('did not recognize',output,s)
+            elif action=='ui':
+                # Real Windows workflow: perform each click, right-click, double-click and entry.
+                for op in s['ops']:
+                    loc=p.locator(op['sel']).last if op['sel'].startswith('.rt-msgbox') else p.locator(op['sel']).first
+                    kind=op['op']
+                    if kind=='click':loc.click()
+                    elif kind=='dblclick':loc.dblclick()
+                    elif kind=='rclick':loc.click(button='right')
+                    elif kind=='fill':loc.fill(op['value'])
+                    elif kind=='select':loc.select_option(op['value'])
+                    elif kind=='check':loc.check()
+            elif action=='note':pass
             elif action=='verify':self.assertTrue(p.evaluate('(id)=>PrempehDesktopLab.getRuntime().taskState[id]',s['taskId']),s)
         self.assertTrue(p.locator('#vmComplete').is_visible())
 

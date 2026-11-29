@@ -18,7 +18,13 @@
       const prerequisites=(t.dependencies||[]).map(id=>current.data.tasks.find(task=>task.id===id)?.title).filter(Boolean);
       const evidenceText=t.evidence?.length?' Read the evidence table above the controls first.':'';
       const prerequisiteText=prerequisites.length?' First complete '+prerequisites.map(code).join(' and ')+'.':'';
-      if(t.type==='form'){
+      const real=t.type==='form'&&window.PrempehRealTools?.plan(t);
+      if(real){
+        // Real Windows workflow: navigate the tool the way it works on a real server.
+        if(prerequisites.length||evidenceText)add((evidenceText?'Read the ticket evidence first.':'')+prerequisiteText,{action:'note'});
+        real.forEach(s=>result.push(s));
+        add('Check the '+code(t.title)+' validation status. The project ticket should mark this task complete. If a toast says the configuration was rejected, review what you changed in the tool and correct it.',{action:'verify'});
+      }else if(t.type==='form'){
         const fields=t.fields.filter(([key])=>key in t.expected).map(([key,label,type])=>({key,label,fieldType:type,value:t.expected[key]}));
         const entries=fields.map(f=>'<li><strong>'+esc(f.label)+':</strong> '+(f.fieldType==='select'?'select ':'')+code(f.value)+(t.id==='n2dns'&&f.key==='name'?' — enter just this, without '+code('.corp.local')+'.':'')+'</li>').join('');
         add('Under '+code(t.title)+', enter or select the following values. Replace any existing text.'+evidenceText+prerequisiteText+'<ul>'+entries+'</ul>',{action:'fields',fields});
@@ -52,6 +58,13 @@
     lab.openApp(step.app);
     const win=document.querySelector('.vm-window[data-app="'+step.app+'"]');if(!win)return;
     if(step.service)win.querySelector('[data-cloud-service="'+step.service+'"]')?.click();
+    if(step.action==='ui'){
+      // Point at the first control of the real workflow without performing it.
+      const first=step.ops?.map(o=>document.querySelector(o.sel)).find(Boolean);
+      first?.scrollIntoView({block:'center'});first?.focus?.();
+      first?.animate([{outline:'3px solid #0877b9',outlineOffset:'2px'},{outline:'3px solid transparent',outlineOffset:'2px'}],{duration:1800});
+      return;
+    }
     const target=step.action==='experiment'?win.querySelector('[data-experiment-step="'+step.experiment+'"]'):
       step.action==='fields'?win.querySelector('[data-field="'+step.taskId+':'+step.fields[0]?.key+'"]'):
       step.action==='apply'?win.querySelector('[data-submit-task="'+step.taskId+'"]'):
