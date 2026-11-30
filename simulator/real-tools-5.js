@@ -6,6 +6,15 @@
   const R = window.PrempehRealTools; if (!R?.ui) return;
   const {msgbox, menu, esc, code, $, $$, norm, commit, tasksOf, done} = R.ui;
   const lab = () => window.PrempehDesktopLab, rt = () => lab().getRuntime();
+  const TOGGLES = [['Enabled', 'Disabled'], ['Yes', 'No'], ['Blocked', 'Allowed'], ['Required', 'Optional'], ['Inactive', 'Active'], ['Fenced', 'Writable']];
+  const ctlKind = (k, type, ex) => {
+    const v = String(ex ?? '');
+    if (type === 'select') return {};
+    const pair = TOGGLES.find(p => p.includes(v)); if (pair) return {toggle: true, pair};
+    if (/^\d+$/.test(v)) return {number: true};
+    if (/^(name|cidr|path|prefix|bucket|budget|dataset)$/i.test(k) || /^(\d+\.){3}\d+\/\d+$/.test(v)) return {text: k === 'cidr' ? '10.0.0.0/24' : k === 'path' ? '/health' : ''};
+    return {};
+  };
   const pretty = s => String(s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^\w/, c => c.toUpperCase());
   function commitTask(t, values) {
     if (!document.querySelector(`#vmDesktop .vm-window[data-app="${t.app}"]`)) {
@@ -48,10 +57,18 @@
         <table class="pt-table"><tr><th></th>${(svc.cols || ['Name', 'State', 'Details']).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${rows.map((r, i) => `<tr data-pt-row="${i}"><td><input type="radio" name="ptrow" aria-label="Select ${esc(r[0])}"></td>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="6" class="pt-empty">No resources to display.</td></tr>`}</table>
         ${tasks.some(t => !cfg.isCreate(t)) ? `<p class="pt-hint">Select a resource, then use <b>Actions</b> to change it.</p>` : ''}`;
     }
+    function control(k, type, opts, ex) {
+      const kind = ctlKind(k, type, ex);
+      if (kind.toggle) return `<span class="pt-radios">${kind.pair.map(o => `<label><input type="radio" name="pt-${k}" data-pt-f="${k}" value="${esc(o)}"> ${esc(o)}</label>`).join('')}</span>`;
+      if (kind.number) return `<input type="number" min="0" data-pt-f="${k}">`;
+      if (kind.text != null) return `<input data-pt-f="${k}" placeholder="${esc(kind.text)}">`;
+      const list = type === 'select' ? opts : (R.choices ? R.choices(k, ex) : [ex]);
+      return `<select data-pt-f="${k}"><option value="">Choose an option</option>${list.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+    }
     function formPage(t) {
       const ok = done(t.id);
       return `<h1>${esc(cfg.actionLabel(t))}</h1><p class="pt-sub">${esc(t.title)}</p>${t.evidence?.length ? `<div class="pt-panel"><h2>Current state</h2><table class="pt-table">${t.evidence.map(r => `<tr>${r.map(c => `<td>${esc(String(c).replace(/<[^>]+>/g, ''))}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}
-        <div class="pt-panel"><h2>${esc(cfg.panelTitle(t))}</h2><div class="pt-form">${t.fields.map(([k, l, type, opts]) => `<label><b>${esc(cfg.fieldLabel(k, l))}</b>${cfg.hint?.(k) ? `<small>${esc(cfg.hint(k))}</small>` : ''}${type === 'select' ? `<select data-pt-f="${k}"><option value="">Choose an option</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<input data-pt-f="${k}">`}</label>`).join('')}</div></div>
+        <div class="pt-panel"><h2>${esc(cfg.panelTitle(t))}</h2><div class="pt-form">${t.fields.map(([k, l, type, opts]) => `<label><b>${esc(cfg.fieldLabel(k, l))}</b>${cfg.hint?.(k) ? `<small>${esc(cfg.hint(k))}</small>` : ''}${control(k, type, opts, t.expected[k])}</label>`).join('')}</div></div>
         <div class="pt-formbtns">${ok ? '<span class="pt-done">✔ Completed</span>' : ''}<button type="button" data-pt-cancel>Cancel</button><button type="button" class="pt-primary" data-pt-submit="${t.id}">${esc(cfg.submitLabel(t))}</button></div>`;
     }
     function wire(win, root, tasks) {
@@ -74,7 +91,7 @@
       const sub = root.querySelector('[data-pt-submit]');
       if (sub) sub.onclick = () => {
         const t = tasks.find(x => x.id === sub.dataset.ptSubmit), values = {};
-        for (const [k] of t.fields) values[k] = (root.querySelector(`[data-pt-f="${k}"]`)?.value || '').trim();
+        for (const [k] of t.fields) { const el = root.querySelector(`[data-pt-f="${k}"]`); values[k] = el?.type === 'radio' ? (root.querySelector(`[data-pt-f="${k}"]:checked`)?.value || '') : (el?.value || '').trim(); }
         const missing = t.fields.filter(([k]) => !values[k]);
         if (missing.length) { st.flash = {ok: false, text: 'Required fields are missing: ' + missing.map(([k, l]) => cfg.fieldLabel(k, l)).join(', ')}; render(win); return; }
         const r = commitTask(t, values);
@@ -88,7 +105,7 @@
       add(`In ${code(cfg.product)}, open ${code(svc.label)} from the navigation menu.`, [{op: 'click', sel: `${W} .pt-nav [data-pt-go="${svc.id}"]`}]);
       if (cfg.isCreate(t)) add(`Click ${code(cfg.actionLabel(t))}.`, [{op: 'click', sel: `${W} [data-pt-form="${t.id}"]`}]);
       else add(`Select the affected resource, open ${code('Actions')} and choose ${code(cfg.actionLabel(t))}.`, [{op: 'click', sel: `${W} [data-pt-row="0"]`}, {op: 'click', sel: `${W} [data-pt-actions]`}, {op: 'click', sel: `.rt-menu [data-rt-cmd="form:${t.id}"]`}]);
-      add(`Set:<ul>${t.fields.map(([k, l]) => `<li>${esc(cfg.fieldLabel(k, l))}: ${code(t.expected[k])}</li>`).join('')}</ul>Click ${code(cfg.submitLabel(t))}.`, [...t.fields.map(([k, , type]) => ({op: type === 'select' ? 'select' : 'fill', sel: `${W} [data-pt-f="${k}"]`, value: t.expected[k]})), {op: 'click', sel: `${W} [data-pt-submit="${t.id}"]`}]);
+      add(`Set:<ul>${t.fields.map(([k, l, type]) => `<li>${esc(cfg.fieldLabel(k, l))}: ${ctlKind(k, type, t.expected[k]).toggle ? 'choose ' + code(t.expected[k]) : code(t.expected[k])}</li>`).join('')}</ul>Click ${code(cfg.submitLabel(t))}.`, [...t.fields.map(([k, , type]) => { const kind = ctlKind(k, type, t.expected[k]); return kind.toggle ? {op: 'check', sel: `${W} [data-pt-f="${k}"][value="${t.expected[k]}"]`} : {op: kind.number || kind.text != null ? 'fill' : 'select', sel: `${W} [data-pt-f="${k}"]`, value: t.expected[k]}; }), {op: 'click', sel: `${W} [data-pt-submit="${t.id}"]`}]);
       return steps;
     }
     return {render, plan, svcOf};
