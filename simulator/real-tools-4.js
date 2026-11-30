@@ -13,6 +13,7 @@
   const RECORD = new Set(['case', 'scope', 'rollback', 'checkpoint', 'stopCondition', 'exercise', 'evidence', 'monitoring', 'residualRisk', 'outcome', 'followUp', 'result', 'monitor', 'finding', 'cause', 'root', 'service', 'serviceIssue', 'activity', 'response', 'logs', 'manifest', 'package', 'export', 'host']);
   const isRecord = t => (t.app === 'server' || t.app === 'event') && t.type === 'form' && t.fields.every(([k]) => RECORD.has(k));
   const records = () => rt().current.data.tasks.filter(isRecord);
+  R.isRecord = isRecord;
   const section = t => {
     const k = t.fields.map(f => f[0]);
     if (k.some(x => ['scope', 'rollback', 'checkpoint', 'stopCondition', 'exercise'].includes(x))) return 'change';
@@ -197,7 +198,7 @@
       [/numberMatching|unverifiedPublishers|existingTrustedApps|mfa|device|evaluator|revocationList|staleListBehavior|guestAccess/, 'Microsoft Entra admin center'],
       [/zones|desired|threshold|evaluations|trust|bucket|blockPublic|encryption|publicAddress|subnet|retentionDays|archiveAfterDays|retainDays|budget|monthlyLimit|warningPercent|secretReference|secretVersion|health|revoke|redaction|incidentLogs|rpoMinutes|writeAccess|region|privateNetwork|readiness|replicas|maxUnavailable|rollout|secretAccess|endpoint|routeAssociation|writeKey|maxAttempts|deadLetterQueue|message|replayFilter|deduplication|workload|disableKey|staticKeys|runAs|integrity|target|protocol|path|min|max|public|port|role|key|dataset/, 'Cloud Management Console']
     ];
-    const toolFor = t => { const keys = t.fields.map(f => f[0]).join(' '); return (TOOL_RULES.find(([re]) => re.test(keys)) || [, 'Computer Management'])[1]; };
+    const toolFor = R.serverToolFor = t => { if (rt().current?.track === 'cloud') return 'Cloud Management Console'; const keys = t.fields.map(f => f[0]).join(' '); return (TOOL_RULES.find(([re]) => re.test(keys)) || [, 'Computer Management'])[1]; };
     const technical = () => tasksOf('server').filter(t => !isRecord(t));
     const LINKED = [['Active Directory Users and Computers', 'aduc'], ['DHCP', 'dhcp'], ['DNS', 'dns'], ['Event Viewer', 'event'], ['Group Policy Management', 'gpmc'], ['Services', 'services']];
     const S = win => win._rtSm ||= {page: 'dash'};
@@ -214,6 +215,7 @@
         const r = b.getBoundingClientRect();
         if (b.dataset.smMenu === 'tools') menu(r.left - 120, r.bottom, [...(records().some(t => t.app === 'server') ? [{cmd: 'sd', label: 'IT Service Desk (Incidents and Changes)'}, '-'] : []), ...tools.map(x => ({cmd: 'tool:' + x, label: x})), ...(tools.length ? ['-'] : []), ...LINKED.map(([l, a]) => ({cmd: 'app:' + a, label: l})), {cmd: 'cm', label: 'Computer Management'}, {cmd: 'tsched', label: 'Task Scheduler'}, {cmd: 'wf', label: 'Windows Defender Firewall with Advanced Security'}], cmd => {
           if (cmd === 'sd') serviceDesk(win);
+          else if (cmd === 'tool:Cloud Management Console' && R.cloudHandles) lab().openApp('cloudconsole');
           else if (cmd.startsWith('tool:')) toolDialog(win, cmd.slice(5));
           else if (cmd.startsWith('app:')) lab().openApp(cmd.slice(4));
           else msgbox('Server Manager', 'That tool isn’t needed for this ticket.', {owner: win});
@@ -256,6 +258,7 @@
       const openTools = (text, cmd) => ({text, ops: [{op: 'click', sel: `${W} [data-sm-menu="tools"]`}, {op: 'click', sel: `.rt-menu [data-rt-cmd="${cmd}"]`}]});
       if (isRecord(t)) return sdPlan(t, openTools(`In ${code('Server Manager')}, open the ${code('Tools')} menu (top right) and choose ${code('IT Service Desk (Incidents and Changes)')}.`, 'sd'));
       const tool = toolFor(t), o = openTools(`In ${code('Server Manager')}, open ${code('Tools')} and choose ${code(tool)}.`, 'tool:' + tool);
+      if (tool === 'Cloud Management Console' && R.cloudPlan) return [{action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops}, ...R.cloudPlan(t)];
       return [
         {action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops},
         {action: 'ui', taskId: t.id, app: 'server', text: `Select ${code(t.title)} in the left pane and set:<ul>${t.fields.map(([k, l]) => `<li>${esc(LABEL(l))}: ${code(t.expected[k])}</li>`).join('')}</ul>Click ${code('OK')}, then ${code('Close')}.`, ops: [{op: 'click', sel: `[data-smt-task="${t.id}"]`}, ...t.fields.map(([k, , type]) => ({op: type === 'select' ? 'select' : 'fill', sel: `.rt-dlg[data-rt-dlg="smtool"] [data-smt-f="${k}"]`, value: t.expected[k]})), {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] [data-rt-act="ok"]'}, {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] footer [data-rt-act="close"]'}]}

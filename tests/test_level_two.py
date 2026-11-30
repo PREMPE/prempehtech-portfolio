@@ -25,7 +25,8 @@ class LevelTwoTests(unittest.TestCase):
             for command in t['required']:
                 entry=win.locator('form input');entry.fill(command);entry.press('Enter')
         else:
-            if t.get('service'):win.locator(f'[data-cloud-service="{t["service"]}"]').click()
+            tab=win.locator(f'[data-cloud-service="{t["service"]}"]') if t.get('service') else None
+            if tab and tab.is_visible():tab.click()
             for key,value in t['expected'].items():
                 field=win.locator(f'[data-field="{t["id"]}:{key}"]')
                 if not field.is_visible():
