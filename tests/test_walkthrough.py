@@ -64,6 +64,8 @@ class WalkthroughTests(unittest.TestCase):
                     elif kind=='fill':loc.fill(op['value'])
                     elif kind=='select':loc.select_option(op['value'])
                     elif kind=='check':loc.check()
+                    elif kind=='uncheck':loc.uncheck()
+                    elif kind=='press':loc.press(op['value'])
             elif action=='note':pass
             elif action=='verify':self.assertTrue(p.evaluate('(id)=>PrempehDesktopLab.getRuntime().taskState[id]',s['taskId']),s)
         self.assertTrue(p.locator('#vmComplete').is_visible())
