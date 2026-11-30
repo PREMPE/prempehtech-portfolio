@@ -16,24 +16,17 @@ class ConsoleChromeTests(fixtures.LevelTwoTests):
         self.assertEqual(p.locator('#vmDesktop').get_attribute('data-wallpaper'),'nature-forest-canopy')
 
     def test_form_navigation_refresh_properties_and_validation(self):
-        # Server Manager still uses the shared console form chrome (DHCP/DNS now run real workflows).
-        p=self.page;p.locator('[data-project=networking][data-project-level="7"]').click()
-        tasks=p.evaluate('PrempehDesktopLab.getRuntime().current.data.tasks')
-        self.submit(next(t for t in tasks if t['id']=='networking7diagnose'))
-        win=self.open_tool('server')
-        win.get_by_label('Go to configuration section').select_option('networking7fix0')
-        field=win.locator('[data-field="networking7fix0:interface"]');field.fill('VLAN22')
+        # The Cybersecurity Learning Desk keeps the shared console form chrome (other tools run real workflows).
+        p=self.page;p.locator('[data-project=cyber][data-project-level="18"]').click()
+        win=self.open_tool('basics')
+        win.get_by_label('Go to configuration section').select_option('cb18_2')
+        field=win.locator('[data-field="cb18_2:answer"]');field.select_option('Different hash')
         self.assertIn('Unvalidated changes',win.locator('[data-console-status]').inner_text())
         field.press('F5')
-        self.assertEqual(win.locator('[data-field="networking7fix0:interface"]').input_value(),'VLAN22')
-        plan=next(t for t in tasks if t['id']=='networking7plan')
-        for key,value in plan['expected'].items():win.locator(f'[data-field="networking7plan:{key}"]').fill(value)
-        win.locator('[data-submit-task="networking7plan"]').click()
-        self.assertIn('1 of 3 tasks validated',win.locator('[data-console-status]').inner_text())
+        self.assertEqual(win.locator('[data-field="cb18_2:answer"]').input_value(),'Different hash')
         win.get_by_role('button',name='Activity log',exact=True).click()
         log=p.get_by_role('dialog',name='Console activity log')
-        self.assertIn('Validated: Record the change scope and rollback checkpoint',log.inner_text())
-        self.assertIn('Editing: Repair the router DHCP relay',log.inner_text())
+        self.assertIn('Editing: Checkpoint 2: After changing one character',log.inner_text())
         log.get_by_role('button',name='Close',exact=True).click()
 
     def test_terminal_refresh_preserves_history_and_menus_work(self):
