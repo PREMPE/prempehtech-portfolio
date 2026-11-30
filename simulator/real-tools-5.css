@@ -1,0 +1,74 @@
+/* Batch 5: web portals (AWS-style console, security operations portal). */
+#vmDesktop .rt-real:has(.rt-portal)>.win-mmc-toolbar{display:none}
+#vmDesktop .rt-portal{font:14px/1.45 "Amazon Ember","Helvetica Neue",Roboto,Arial,sans-serif;color:#16191f;background:#f2f3f3}
+#vmDesktop .rt-portal .pt-body{flex:1;min-height:0;display:grid;grid-template-columns:200px 1fr}
+#vmDesktop .rt-portal .pt-nav{display:flex;flex-direction:column;padding:12px 0;background:#fff;border-right:1px solid #eaeded;overflow:auto}
+#vmDesktop .rt-portal .pt-navh{padding:0 20px 10px;margin-bottom:6px;border-bottom:1px solid #eaeded;font-weight:700;font-size:15px}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-nav button{display:block;width:100%;padding:5px 20px!important;font:14px "Amazon Ember","Helvetica Neue",Arial!important;color:#545b64!important;text-align:left;border:0!important;background:transparent!important}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-nav button:hover{color:#ec7211!important}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-nav button.on{color:#b84d00!important;font-weight:700!important}
+#vmDesktop .rt-portal .pt-main{overflow:auto;padding:14px 22px 26px}
+#vmDesktop .rt-portal .pt-crumbs{font-size:13px;color:#545b64;margin-bottom:10px}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-crumbs button{padding:0!important;border:0!important;color:#0073bb!important;font:13px "Amazon Ember",Arial!important;background:none!important}
+#vmDesktop .rt-portal h1{margin:4px 0 12px;font:700 22px "Amazon Ember","Helvetica Neue",Arial}
+#vmDesktop .rt-portal h1 small{font-weight:400;color:#687078}
+#vmDesktop .rt-portal .pt-sub{margin:-6px 0 14px;color:#545b64}
+#vmDesktop .rt-portal .pt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px!important;background:#fff!important;border:0!important;box-shadow:0 1px 1px rgba(0,28,36,.3),1px 1px 1px rgba(0,28,36,.15),-1px 1px 1px rgba(0,28,36,.15)!important;text-align:left}
+#vmDesktop .rt-portal .pt-card b{color:#0073bb;font-size:16px}
+#vmDesktop .rt-portal .pt-card span{color:#545b64;font-size:13px}
+#vmDesktop .rt-portal .pt-titlebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#vmDesktop .rt-portal .pt-titlebar h1{flex:1}
+#vmDesktop .rt-portal .pt-tools{display:flex;gap:8px}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-tools button,#vmDesktop .vm-window .rt-root.rt-portal .pt-formbtns button{padding:5px 18px!important;border:1px solid #545b64!important;border-radius:2px!important;background:#fff!important;color:#545b64!important;font:700 14px "Amazon Ember",Arial!important}
+#vmDesktop .vm-window .rt-root.rt-portal button.pt-primary{background:#b84d00!important;border-color:#b84d00!important;color:#fff!important}
+#vmDesktop .vm-window .rt-root.rt-portal button.pt-primary:hover{background:#9c4100!important}
+#vmDesktop .rt-portal .pt-search input{width:min(420px,100%);margin:8px 0 10px;padding:6px 10px!important;border:1px solid #aab7b8!important;border-radius:2px!important}
+#vmDesktop .rt-portal .pt-table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 1px rgba(0,28,36,.3),1px 1px 1px rgba(0,28,36,.15),-1px 1px 1px rgba(0,28,36,.15)}
+#vmDesktop .rt-portal .pt-table th{padding:8px 12px;text-align:left;background:#fafafa;color:#545b64;border-bottom:1px solid #eaeded;font-weight:700}
+#vmDesktop .rt-portal .pt-table td{padding:8px 12px;border-bottom:1px solid #eaeded}
+#vmDesktop .rt-portal .pt-table tr[data-pt-row]{cursor:pointer}
+#vmDesktop .rt-portal .pt-table tr.sel td{background:#f1faff}
+#vmDesktop .rt-portal .pt-table td:first-child{width:30px}
+#vmDesktop .rt-portal .pt-empty{text-align:center;color:#687078}
+#vmDesktop .rt-portal .pt-hint{color:#687078;font-size:13px}
+#vmDesktop .rt-portal .pt-panel{margin:0 0 16px;background:#fff;box-shadow:0 1px 1px rgba(0,28,36,.3),1px 1px 1px rgba(0,28,36,.15),-1px 1px 1px rgba(0,28,36,.15)}
+#vmDesktop .rt-portal .pt-panel h2{margin:0;padding:12px 20px;font:700 17px "Amazon Ember",Arial;background:#fafafa;border-bottom:1px solid #eaeded}
+#vmDesktop .rt-portal .pt-panel .pt-table{box-shadow:none}
+#vmDesktop .rt-portal .pt-form{display:grid;gap:16px;padding:16px 20px 20px}
+#vmDesktop .rt-portal .pt-form label{display:flex;flex-direction:column;gap:4px;max-width:520px}
+#vmDesktop .rt-portal .pt-form small{color:#687078;font-size:12px}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-form input,#vmDesktop .vm-window .rt-root.rt-portal .pt-form select{min-height:32px!important;padding:4px 10px!important;border:1px solid #aab7b8!important;border-radius:2px!important;font:14px "Amazon Ember",Arial!important}
+#vmDesktop .rt-portal .pt-formbtns{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+#vmDesktop .rt-portal .pt-done{color:#1d8102;font-weight:700;margin-right:auto}
+#vmDesktop .rt-portal .pt-flash{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:10px 16px;border-radius:2px;color:#fff}
+#vmDesktop .rt-portal .pt-flash.ok{background:#1d8102}
+#vmDesktop .rt-portal .pt-flash.bad{background:#d13212}
+#vmDesktop .vm-window .rt-root.rt-portal .pt-flash button{margin-left:auto;color:#fff!important;border:0!important;background:none!important;font-size:18px!important}
+/* AWS chrome */
+#vmDesktop .rt-aws .aws-top{display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;background:#232f3e;color:#fff;font-size:13px;flex:0 0 auto}
+#vmDesktop .rt-aws .aws-mark{font-size:20px;color:#ff9900}
+#vmDesktop .vm-window .rt-root.rt-aws .aws-top button{color:#fff!important;font:700 13px "Amazon Ember",Arial!important;padding:4px 8px!important}
+#vmDesktop .vm-window .rt-root.rt-aws .aws-top button:hover{background:#37475a!important}
+#vmDesktop .rt-aws .aws-search{width:300px;padding:4px 10px!important;border:1px solid #687078!important;border-radius:4px!important;background:#0f1b2a!important;color:#fff!important}
+#vmDesktop .rt-aws .aws-sp{flex:1}
+#vmDesktop .rt-aws .aws-banner{padding:6px 20px;background:#f1faff;border-bottom:1px solid #0073bb;color:#16191f;font-size:13px}
+/* Security portal */
+#vmDesktop .rt-sec{background:#faf9f8;font-family:"Segoe UI",Arial,sans-serif;color:#323130}
+#vmDesktop .rt-sec .sec-top{display:flex;align-items:center;gap:14px;height:44px;padding:0 14px;background:#0f6cbd;color:#fff;flex:0 0 auto}
+#vmDesktop .rt-sec .sec-top b{font-weight:600}
+#vmDesktop .rt-sec .sec-top input{width:300px;padding:4px 10px!important;border:0!important;border-radius:4px!important}
+#vmDesktop .rt-sec .sec-user{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#0f6cbd;font-size:12px;font-weight:700}
+#vmDesktop .vm-window .rt-root.rt-sec .pt-nav button{color:#323130!important;font:14px "Segoe UI",Arial!important}
+#vmDesktop .vm-window .rt-root.rt-sec .pt-nav button.on{color:#0f6cbd!important;font-weight:600!important;background:#edebe9!important}
+#vmDesktop .vm-window .rt-root.rt-sec .pt-nav button:hover{color:#0f6cbd!important}
+#vmDesktop .vm-window .rt-root.rt-sec button.pt-primary{background:#0f6cbd!important;border-color:#0f6cbd!important}
+#vmDesktop .vm-window .rt-root.rt-sec .pt-tools button,#vmDesktop .vm-window .rt-root.rt-sec .pt-formbtns button{border-radius:4px!important;font:600 14px "Segoe UI",Arial!important;border-color:#8a8886!important;color:#323130!important}
+#vmDesktop .vm-window .rt-root.rt-sec .pt-tools button.pt-primary,#vmDesktop .vm-window .rt-root.rt-sec .pt-formbtns button.pt-primary{color:#fff!important}
+#vmDesktop .rt-sec .pt-card b{color:#0f6cbd}
+#vmDesktop .rt-sec h1,#vmDesktop .rt-sec .pt-panel h2{font-family:"Segoe UI",Arial}
+#vmDesktop .rt-sec .sec-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+#vmDesktop .rt-sec .sec-kpis div{padding:16px;background:#fff;border-radius:4px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.13)}
+#vmDesktop .rt-sec .sec-kpis b{display:block;font-size:28px;color:#0f6cbd}
+#vmDesktop .rt-sec .sec-kpis span{color:#605e5c}
+@media (max-width:780px){#vmDesktop .rt-portal .pt-body{grid-template-columns:1fr}#vmDesktop .rt-portal .pt-nav{display:none}#vmDesktop .rt-aws .aws-search{display:none}}

@@ -236,7 +236,7 @@ const fg=rgb(getComputedStyle(e).color);let n=e,bg;while(n){bg=rgb(getComputedSt
                         self.app(name)
                         win = p.locator(f'.vm-window[data-app="{app}"]')
                         win.locator('.vm-app-body').wait_for()
-                        tabs = win.locator('[data-cloud-service]')
+                        tabs = win.locator('[data-cloud-service]:visible')
                         for tab in range(max(1, tabs.count())):
                             if tabs.count():
                                 tabs.nth(tab).click()

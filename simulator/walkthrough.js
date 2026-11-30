@@ -14,7 +14,7 @@
       const add=(text,action={})=>result.push({taskId:t.id,app:t.app,service:t.service,text,...action});
       add('Click '+code('PT Start')+', search for '+code(tool)+', and open '+code(tool)+'.',{action:'open'});
       if(t.experiment!==undefined)add('At the top of '+code(tool)+', click '+code((t.experiment+1)+'. '+t.experimentAction)+'. Wait for the result below the button and read it. Run experiment actions in order; after reloading, repeat from step 1.',{action:'experiment',experiment:t.experiment});
-      if(t.service)add('In the left service menu, click '+code(services[t.service])+'.',{action:'service'});
+      if(t.service&&!(t.type==='form'&&window.PrempehRealTools?.handles(t.app)))add('In the left service menu, click '+code(services[t.service])+'.',{action:'service'});
       const prerequisites=(t.dependencies||[]).map(id=>current.data.tasks.find(task=>task.id===id)?.title).filter(Boolean);
       const evidenceText=t.evidence?.length?' Read the evidence table above the controls first.':'';
       const prerequisiteText=prerequisites.length?' First complete '+prerequisites.map(code).join(' and ')+'.':'';
