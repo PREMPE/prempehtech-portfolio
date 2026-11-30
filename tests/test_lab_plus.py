@@ -33,6 +33,23 @@ class LabPlusTests(unittest.TestCase):
         self.assertEqual(p.locator('[data-guide-pane=notes] textarea').first.input_value(),'Investigated DHCP options')
         self.assertTrue(p.evaluate('PrempehLabEnvironment.evidence().some(e=>e.id==="n2dhcp")'))
 
+    def test_resume_keeps_unfinished_work_in_real_consoles(self):
+        # A user created in Active Directory but not yet part of a finished task survives save and resume.
+        p=self.page;p.locator('[data-project=sysadmin][data-project-level="1"]').click()
+        win=self.open_tool('aduc')
+        win.locator('[data-rt-node="ou:HR"]').click(button='right')
+        p.locator('.rt-menu [data-rt-cmd=new]').click();p.locator('.rt-menu [data-rt-cmd=new-user]').click()
+        p.locator('[data-rt-field=first]').fill('Draft');p.locator('[data-rt-field=last]').fill('Person');p.locator('[data-rt-field=upn]').fill('dperson')
+        nxt=p.locator('.rt-dlg[data-rt-dlg=ad-newuser] [data-rt-act=next]');nxt.click()
+        p.locator('[data-rt-field=pw1]').fill('Welcome2026!');p.locator('[data-rt-field=pw2]').fill('Welcome2026!');nxt.click();nxt.click()
+        p.evaluate('PrempehLabPlus.save()')
+        p.reload();p.locator('#openWorkspaceBtn').click()
+        p.locator('[data-project=sysadmin][data-project-level="1"]').click()
+        p.get_by_role('button',name='Resume attempt',exact=True).click()
+        win=p.locator('.vm-window[data-app=aduc]')
+        win.locator('[data-rt-node="ou:HR"]').click()
+        self.assertEqual(win.locator('[data-rt-row="user:dperson"]').count(),1)
+
     def test_incident_affects_diagnostics_and_restores_without_extra_credit(self):
         p=self.page;p.locator('[data-project=networking][data-project-level="11"]').click()
         p.evaluate('PrempehLabPlus.evidence()')

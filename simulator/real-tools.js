@@ -362,7 +362,12 @@
       d.get = id => { const [type, ...rest] = id.split(':'); const sam = rest.join(':'); return d.objs.find(o => o.type === type && o.sam === sam); };
       return d;
     }
-    function S(win) { if (!win._rtAd) win._rtAd = {dir: seed(), sel: 'domain', selObj: null, expanded: new Set(['domain'])}; return win._rtAd; }
+    function finders(d) {
+      d.find = n => d.objs.find(o => o.type !== 'share' && (norm(o.sam) === norm(n) || norm(o.name) === norm(n) || norm(o.sam) === norm(n) + '$'));
+      d.get = id => { const [type, ...rest] = id.split(':'); const sam = rest.join(':'); return d.objs.find(o => o.type === type && o.sam === sam); };
+      return d;
+    }
+    function S(win) { if (!win._rtAd) win._rtAd = {dir: seed(), sel: 'domain', selObj: null, expanded: new Set(['domain'])}; if (!win._rtAd.dir.find) finders(win._rtAd.dir); return win._rtAd; }
     const typeLabel = o => ({user: 'User', group: o.desc === 'Built-in group' ? 'Security Group - Domain Local' : 'Security Group - Global', computer: 'Computer', share: 'Shared Folder', app: 'msDS-ManagedServiceAccount'}[o.type]);
     const icon = o => 'rt-ad-' + (o.type === 'user' && o.disabled ? 'user-off' : o.type);
     function children(d, node) {
@@ -894,11 +899,37 @@
   let queued = false;
   new MutationObserver(() => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; sweep(); }); }).observe(document.documentElement, {childList: true, subtree: true});
 
+  /* Save / resume: serialise each real console's working state with the saved attempt. */
+  const hooks = {};
+  const replacer = (k, v) => v instanceof Set ? {__set: [...v]} : typeof v === 'function' ? undefined : v;
+  const reviver = (k, v) => v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : k === 'time' && typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v) : v;
+  function capture() {
+    const out = {windows: {}, hooks: {}};
+    $$('#vmDesktop .vm-window[data-app]').forEach(w => {
+      if (!MODULES[w.dataset.app]) return;
+      const state = {}; Object.keys(w).filter(k => k.startsWith('_rt') && k !== '_rtLab').forEach(k => { state[k] = w[k]; });
+      if (Object.keys(state).length) out.windows[w.dataset.app] = JSON.parse(JSON.stringify(state, replacer));
+    });
+    for (const [name, h] of Object.entries(hooks)) { try { out.hooks[name] = JSON.parse(JSON.stringify(h.capture(), replacer)); } catch {} }
+    return out;
+  }
+  function restore(saved) {
+    if (!saved) return;
+    const revive = v => JSON.parse(JSON.stringify(v), reviver);
+    for (const [app, state] of Object.entries(saved.windows || {})) {
+      if (!document.querySelector(`#vmDesktop .vm-window[data-app="${app}"]`)) window.PrempehDesktopLab.openApp(app);
+      const w = document.querySelector(`#vmDesktop .vm-window[data-app="${app}"]`); if (!w) continue;
+      Object.assign(w, revive(state)); w._rtLab = rt().current;
+      w.querySelector('.rt-root')?.remove(); mount(w);
+    }
+    for (const [name, v] of Object.entries(saved.hooks || {})) hooks[name]?.restore(revive(v));
+  }
   window.PrempehRealTools = {
     handles: app => !!MODULES[app],
     plan: t => MODULES[t.app]?.plan?.(t) || null,
     commit,
     register: (app, mod) => { MODULES[app] = mod; sweep(); },
+    capture, restore, stateHook: (name, h) => { hooks[name] = h; },
     ui: {dialog, closeDialog, msgbox, menu, closeMenu, esc, code, $, $$, norm, commit, tasksOf, done, isIp}
   };
 })();
