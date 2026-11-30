@@ -8,11 +8,11 @@
   function steps(){
     const {current,APP_DEFS}=lab.getRuntime();
     const result=[];
-    for(const id of current.data.caseStudies||[]){const c=lab.getScenario('cyber',id);result.push({text:'On the desktop, click '+code('Case study: '+c.title)+'. Read the evidence, expand '+code('Show exact steps')+' for each section, enter the listed values and click '+code('Validate case step')+'. Complete each section in order, then click '+code('Return to current lab')+'. This retained investigation practice supports the current incident; it does not award extra monthly points.',action:'caseStudy',caseId:id});}
+    for(const id of current.data.caseStudies||[]){const c=lab.getScenario('cyber',id);result.push({text:'On the desktop, open the '+code('Lab Workspace')+' folder and double-click '+code('Case study: '+c.title)+'. Read the evidence, expand '+code('Show exact steps')+' for each section, enter the listed values and click '+code('Validate case step')+'. Complete each section in order, then click '+code('Return to current lab')+'. This retained investigation practice supports the current incident; it does not award extra monthly points.',action:'caseStudy',caseId:id});}
     for(const t of current.data.tasks){
       const tool=APP_DEFS[t.app].label;
       const add=(text,action={})=>result.push({taskId:t.id,app:t.app,service:t.service,text,...action});
-      add('Click '+code('PT Start')+', search for '+code(tool)+', and open '+code(tool)+'.',{action:'open'});
+      const folder=window.PrempehDesktopFolders?.folderOf?.(t.app);add('Click '+code('PT Start')+', search for '+code(tool)+', and open '+code(tool)+'.'+(folder==='Control Panel'?' (Or on the desktop double-click '+code('Control Panel')+' and choose '+code(t.app==='network'?'Network and Internet ▸ Change adapter settings':'System and Security ▸ Windows Defender Firewall')+'.)':folder?' (Or on the desktop double-click the '+code(folder)+' folder.)':''),{action:'open'});
       if(t.experiment!==undefined)add('At the top of '+code(tool)+', click '+code((t.experiment+1)+'. '+t.experimentAction)+'. Wait for the result below the button and read it. Run experiment actions in order; after reloading, repeat from step 1.',{action:'experiment',experiment:t.experiment});
       if(t.service&&!(t.type==='form'&&window.PrempehRealTools?.handles(t.app)))add('In the left service menu, click '+code(services[t.service])+'.',{action:'service'});
       const prerequisites=(t.dependencies||[]).map(id=>current.data.tasks.find(task=>task.id===id)?.title).filter(Boolean);

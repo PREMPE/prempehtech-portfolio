@@ -53,6 +53,7 @@ class CyberBeginnerTests(unittest.TestCase):
         p.evaluate('localStorage.setItem("prempehtech-simulator-progress-v1",JSON.stringify({xp:500,completedLevels:{"cyber:1":true,"cyber:2":true,"cyber:3":true,"cyber:4":true,"cyber:5":true}}))')
         for slot,case in expected.items():
             p.locator(f'[data-project=cyber][data-project-level="{slot}"]').click()
+            p.locator('[data-open-folder="Lab Workspace"]').dblclick()
             p.locator(f'[data-cyber-case="{case}"]').click()
             d=p.get_by_role('dialog',name='Integrated case study')
             self.assertIn('Previously completed',d.inner_text())
