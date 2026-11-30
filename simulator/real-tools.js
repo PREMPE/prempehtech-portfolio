@@ -873,7 +873,7 @@
   function mount(win) {
     const app = win.dataset.app, mod = MODULES[app];
     if (!mod) return;
-    win.classList.add('rt-real');
+    win.classList.add(mod.cli ? 'rt-cli' : 'rt-real');
     if (!win.querySelector('.rt-root')) mod.render(win);
     // Keep the older console handlers (row "Record properties", etc.) out of the real tool.
     const root = win.querySelector('.rt-root');

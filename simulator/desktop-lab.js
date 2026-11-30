@@ -445,11 +445,14 @@ function runTerminal(appId,raw,win){
     win.querySelector('[data-terminal-output]').textContent+='\n'+raw+'\nCommand belongs to a different console. Open '+(device?'Command Prompt / PowerShell.':'Router / Switch Console.');return;
   }
   window.PrempehLabEnvironment?.commandEdit(appId,raw);
+  // The echoed line shows the prompt as it was when the command was typed, like a real console.
+  const promptFor=()=>appId==='cloudshell'?'cloudshell:~ $':appId==="powershell"?"PS C:\\Users\\Administrator>":appId==="switch"||appId==="router"?(window.PrempehEnterprise?.prompt?.(appId)||(appId==="switch"?"SW1>":"R1>")):"C:\\Users\\student>";
+  const before=promptFor();
   const enterpriseOut=window.PrempehEnterprise?.commandFromState?.(appId,raw);
   if(enterpriseOut!==null && enterpriseOut!==undefined){
     const out=win.querySelector("[data-terminal-output]");
-    const prompt=appId==='cloudshell'?'cloudshell:~ $':appId==="powershell"?"PS C:\\Users\\Administrator>":appId==="switch"||appId==="router"?(window.PrempehEnterprise?.prompt?.(appId)||(appId==="switch"?"SW1>":"R1>")):"C:\\Users\\student>";
-    out.textContent+=(out.textContent?"\n":"")+prompt+(appId==="switch"||appId==="router"?"":" ")+raw+"\n"+enterpriseOut;
+    const prompt=promptFor();
+    out.textContent+=(out.textContent?"\n":"")+before+(appId==="switch"||appId==="router"?"":" ")+raw+(enterpriseOut===""?"":"\n"+enterpriseOut);
     win.querySelector(".vm-terminal-input span").textContent=prompt;
     out.scrollTop=out.scrollHeight;
     window.PrempehEnterprise?.onCommand?.(appId,raw);

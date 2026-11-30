@@ -105,10 +105,10 @@ class WalkthroughTests(unittest.TestCase):
         p.locator('[data-coach-show]').click()
         self.assertTrue(p.locator('.vm-window[data-app=switch]').is_visible())
         self.assertFalse(any(p.evaluate('Object.values(PrempehDesktopLab.getRuntime().taskState)')))
-        # Demonstration locates a field; it does not fill in the answer.
-        index=next(i for i,s in enumerate(steps) if any(f['key']=='users' for f in s.get('fields',[])))
+        # Demonstration locates the router console input; it does not type the IOS command for the learner.
+        index=next(i for i,s in enumerate(steps) if s.get('command')=='interface g0/0.10')
         p.evaluate('(i)=>PrempehWalkthrough.show(i)',index)
-        field=p.locator('[data-field="n3router:users"]')
+        field=p.locator('.vm-window[data-app=router] form input')
         self.assertTrue(field.evaluate('(e)=>document.activeElement===e'))
         self.assertEqual(field.input_value(),'')
         self.follow()

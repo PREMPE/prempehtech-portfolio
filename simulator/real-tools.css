@@ -250,3 +250,7 @@
 #vmDesktop .rt-dlg .rt-tabs button{min-width:0!important}
 #vmDesktop .rt-dlg .rt-mini-tree button{min-width:0!important}
 #vmDesktop .vm-window.rt-real{background:#fff}
+
+/* Command-line tools (router): tasks are done by typing real commands; the old form panels stay as the scoring backend. */
+#vmDesktop .rt-cli .vm-terminal-app > .vm-form-panel[data-task-form]{display:none!important}
+#vmDesktop .rt-cli .win-cmdbar .console-task-nav,#vmDesktop .rt-cli .win-cmdbar .lab-tools{display:none!important}
