@@ -1,0 +1,10 @@
+/* Round 10: NPS, IOS switch session (PuTTY), Configuration Manager */
+.rt-dlg .r10-term{background:#000;color:#c0c0c0;font:13px/1.35 Consolas,'Courier New',monospace;height:400px;overflow:auto;padding:6px 8px;cursor:text}
+.rt-dlg .r10-term pre{margin:0;white-space:pre-wrap;font:inherit;color:inherit}
+.rt-dlg .r10-line{display:flex;align-items:center}
+.rt-dlg .r10-line span{white-space:pre}
+.rt-dlg .r10-line input{flex:1;background:transparent!important;border:0!important;outline:0;color:#c0c0c0!important;font:inherit;padding:0;box-shadow:none!important}
+.rt-dlg .dx-high{color:#a4262c}
+.rt-dlg pre.rt-cmd,.rt-cmd{background:#1e1e1e;color:#e6e6e6;padding:6px 8px;font:12px Consolas,monospace;white-space:pre-wrap}
+.rt-dlg .r11-ps{background:#012456;color:#eeedf0}
+.rt-dlg .r11-ps .r10-line input{color:#eeedf0!important}

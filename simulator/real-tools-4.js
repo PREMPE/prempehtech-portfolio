@@ -221,7 +221,7 @@
       [/numberMatching|unverifiedPublishers|existingTrustedApps|mfa|device|evaluator|revocationList|staleListBehavior|guestAccess/, 'Microsoft Entra admin center'],
       [/zones|desired|threshold|evaluations|trust|bucket|blockPublic|encryption|publicAddress|subnet|retentionDays|archiveAfterDays|retainDays|budget|monthlyLimit|warningPercent|secretReference|secretVersion|health|revoke|redaction|incidentLogs|rpoMinutes|writeAccess|region|privateNetwork|readiness|replicas|maxUnavailable|rollout|secretAccess|endpoint|routeAssociation|writeKey|maxAttempts|deadLetterQueue|message|replayFilter|deduplication|workload|disableKey|staticKeys|runAs|integrity|target|protocol|path|min|max|public|port|role|key|dataset/, 'Cloud Management Console']
     ];
-    const toolFor = R.serverToolFor = t => { if (rt().current?.track === 'cloud') return 'Cloud Management Console'; const keys = t.fields.map(f => f[0]).join(' '); return (TOOL_RULES.find(([re]) => re.test(keys)) || [, 'Computer Management'])[1]; };
+    const toolFor = R.serverToolFor = t => { if (rt().current?.track === 'cloud') return 'Cloud Management Console'; if (R.toolOverride?.[t.id]) return R.toolOverride[t.id]; const keys = t.fields.map(f => f[0]).join(' '); return (TOOL_RULES.find(([re]) => re.test(keys)) || [, 'Computer Management'])[1]; };
     const technical = () => tasksOf('server').filter(t => !isRecord(t));
     const LINKED = [['Active Directory Users and Computers', 'aduc'], ['DHCP', 'dhcp'], ['DNS', 'dns'], ['Event Viewer', 'event'], ['Group Policy Management', 'gpmc'], ['Services', 'services']];
     const S = win => win._rtSm ||= {page: 'dash'};
