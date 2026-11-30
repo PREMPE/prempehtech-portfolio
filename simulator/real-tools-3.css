@@ -1,0 +1,59 @@
+/* Batch 3: edge firewall web configurator inside a browser frame. */
+#vmDesktop .rt-browser{background:#f5f5f5;font:13px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#333}
+#vmDesktop .rt-browser .rt-chrome{background:#dee1e6;padding:6px 8px 0;flex:0 0 auto}
+#vmDesktop .rt-browser .rt-chrome-tab{display:inline-flex;align-items:center;gap:8px;max-width:420px;padding:6px 14px;background:#fff;border-radius:8px 8px 0 0;font:12px "Segoe UI",Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vmDesktop .rt-browser .rt-chrome-tab i{width:14px;height:14px;border-radius:3px;background:#1f3b63;flex:0 0 14px}
+#vmDesktop .rt-browser .rt-chrome-bar{display:flex;align-items:center;gap:8px;margin:0 -8px;padding:5px 10px;background:#fff;border-bottom:1px solid #d0d0d0}
+#vmDesktop .rt-browser .rt-url{flex:1;padding:4px 12px;background:#f1f3f4;border-radius:14px;font:12px "Segoe UI",Arial;color:#202124}
+#vmDesktop .rt-browser .rt-lock{width:12px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='2' y='5' width='8' height='6' rx='1' fill='%235f6368'/%3E%3Cpath d='M4 5V3.5a2 2 0 0 1 4 0V5' fill='none' stroke='%235f6368'/%3E%3C/svg%3E") center/12px no-repeat}
+#vmDesktop .rt-browser .fw-top{display:flex;align-items:center;gap:2px;padding:0 10px;min-height:44px;background:#212121;color:#fff;flex:0 0 auto;position:relative;z-index:3}
+#vmDesktop .rt-browser .fw-brand{font:800 18px Arial;letter-spacing:.5px;margin-right:16px;color:#fff}
+#vmDesktop .rt-browser .fw-brand span{color:#4fa3e0;margin-left:2px}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-top button{color:#ddd!important;padding:12px 10px!important;font:13px "Helvetica Neue",Arial!important;background:transparent!important;border:0!important}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-top button:hover{color:#fff!important;background:#333!important}
+#vmDesktop .rt-browser .fw-menu{position:relative}
+#vmDesktop .rt-browser .fw-drop{position:absolute;top:100%;left:0;min-width:170px;padding:4px 0;background:#fff;border:1px solid #ccc;box-shadow:0 6px 12px rgba(0,0,0,.18)}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-drop button{display:block;width:100%;color:#333!important;padding:5px 18px!important;text-align:left}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-drop button:hover{background:#f5f5f5!important;color:#262626!important}
+#vmDesktop .rt-browser .fw-spacer{flex:1}
+#vmDesktop .rt-browser .fw-edge{display:flex;align-items:center;gap:6px;color:#bbb;font-size:12px}
+#vmDesktop .rt-browser .fw-edge select{min-height:24px!important;color:#000}
+#vmDesktop .rt-browser .fw-page{flex:1;min-height:0;overflow:auto;padding:12px 16px 20px}
+#vmDesktop .rt-browser .fw-page h1{margin:0 0 12px;font:400 22px "Helvetica Neue",Arial;color:#1e3f75}
+#vmDesktop .rt-browser .fw-panel{margin-bottom:14px;background:#fff;border:1px solid #ddd;border-radius:4px}
+#vmDesktop .rt-browser .fw-panel h2{margin:0;padding:8px 12px;font:400 15px "Helvetica Neue",Arial;color:#fff;background:#1e3f75;border-radius:3px 3px 0 0}
+#vmDesktop .rt-browser .fw-table{width:100%;border-collapse:collapse;font-size:12.5px}
+#vmDesktop .rt-browser .fw-table th{text-align:left;padding:6px 8px;border-bottom:2px solid #ddd;font-weight:700;background:#fff}
+#vmDesktop .rt-browser .fw-table td{padding:6px 8px;border-top:1px solid #eee;vertical-align:middle}
+#vmDesktop .rt-browser .fw-table tr:nth-child(even) td{background:#f9f9f9}
+#vmDesktop .rt-browser .fw-p2>td{padding:4px 8px 10px 30px!important;background:#fff!important}
+#vmDesktop .rt-browser .fw-act{display:inline-block;width:18px;text-align:center;font-weight:700}
+#vmDesktop .rt-browser .fw-pass{color:#3c763d}#vmDesktop .rt-browser .fw-block,#vmDesktop .rt-browser .fw-reject{color:#a94442}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-table td button{padding:0 4px!important;color:#1e3f75!important}
+#vmDesktop .rt-browser .fw-tabs{display:flex;gap:2px;margin-bottom:-1px;position:relative}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-tabs button{padding:8px 14px!important;background:#e8e8e8!important;border:1px solid #ddd!important;border-bottom:0!important;border-radius:4px 4px 0 0!important;color:#1e3f75!important;font:13px "Helvetica Neue",Arial!important}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-tabs button.on{background:#fff!important;color:#555!important}
+#vmDesktop .rt-browser .fw-buttons{display:flex;justify-content:flex-end;gap:6px;margin:6px 0 14px}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-buttons button,#vmDesktop .vm-window .rt-root.rt-browser .fw-alert button{padding:6px 12px!important;border-radius:3px!important;font:13px "Helvetica Neue",Arial!important;border:1px solid #ccc!important;background:#fff!important;color:#333!important}
+#vmDesktop .vm-window .rt-root.rt-browser button.fw-green{background:#5cb85c!important;border-color:#4cae4c!important;color:#fff!important}
+#vmDesktop .vm-window .rt-root.rt-browser button.fw-blue{background:#1e3f75!important;border-color:#173260!important;color:#fff!important}
+#vmDesktop .rt-browser .fw-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding:10px 14px;background:#fcf8e3;border:1px solid #faebcc;border-radius:4px;color:#8a6d3b}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-alert button{background:#5cb85c!important;border-color:#4cae4c!important;color:#fff!important;white-space:nowrap}
+#vmDesktop .rt-browser .fw-ok{margin-bottom:12px;padding:10px 14px;background:#dff0d8;border:1px solid #d6e9c6;border-radius:4px;color:#3c763d}
+#vmDesktop .rt-browser .fw-form{padding:6px 14px 10px}
+#vmDesktop .rt-browser .fw-form h3{margin:14px -14px 4px;padding:6px 14px;font:400 14px "Helvetica Neue",Arial;color:#fff;background:#3a5a8c}
+#vmDesktop .rt-browser .fw-row{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:start;padding:7px 0;border-bottom:1px solid #f0f0f0}
+#vmDesktop .rt-browser .fw-row>label{text-align:right;font-weight:700;padding-top:4px}
+#vmDesktop .rt-browser .fw-row[hidden]{display:none}
+#vmDesktop .rt-browser .fw-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#vmDesktop .rt-browser .fw-pad{padding:10px 14px}
+#vmDesktop .rt-browser .fw-help{margin:4px 0 0;color:#737373;font-size:12px}
+#vmDesktop .rt-browser .fw-ck{display:inline-flex;align-items:center;gap:6px;font-weight:400}
+#vmDesktop .vm-window .rt-root.rt-browser input:not([type=checkbox]):not([type=radio]),#vmDesktop .vm-window .rt-root.rt-browser select{min-height:30px!important;padding:4px 8px!important;border:1px solid #ccc!important;border-radius:3px!important;font:13px "Helvetica Neue",Arial!important;background:#fff;color:#333}
+#vmDesktop .vm-window .rt-root.rt-browser input:disabled,#vmDesktop .vm-window .rt-root.rt-browser select:disabled{background:#eee!important;color:#888!important}
+#vmDesktop .rt-browser input.wide{width:min(420px,100%)}
+@media (max-width:780px){#vmDesktop .rt-browser .fw-row{grid-template-columns:1fr}#vmDesktop .rt-browser .fw-row>label{text-align:left}}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-row select,#vmDesktop .vm-window .rt-root.rt-browser .fw-row input:not([type=checkbox]):not([type=radio]){width:auto;max-width:340px}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-inline input:not([type=checkbox]){width:200px}
+#vmDesktop .vm-window .rt-root.rt-browser .fw-inline select[data-fw-f$="bits"]{width:70px}
+#vmDesktop .rt-real:has(.rt-browser)>.win-mmc-toolbar{display:none}
