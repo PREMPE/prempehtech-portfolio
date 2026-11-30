@@ -36,6 +36,28 @@
     return {ok: done(t.id), text: fb?.textContent || ''};
   }
 
+
+  /* Realistic choice lists for settings screens: the correct value among plausible alternatives,
+     so learners pick a setting (and can pick the wrong one) instead of typing the ticket's words. */
+  const PAIRS = [['Enabled', 'Disabled'], ['Yes', 'No'], ['Passed', 'Failed', 'Not run'], ['Required', 'Optional', 'Not required'], ['Allowed', 'Denied'], ['Allow', 'Deny'], ['Revoked', 'Active'], ['Fenced', 'Online'], ['Quarantined', 'Reconnected'], ['Isolated', 'Production network'], ['Preserved', 'Deleted'], ['Paused', 'Running', 'Rolling out'], ['Current', 'Stale'], ['Complete', 'Incomplete'], ['Healthy', 'Degraded'], ['Verified', 'Not verified'], ['Removed', 'Retained'], ['Prevented', 'Possible'], ['Inactive', 'Active'], ['Persistent', 'In memory only']];
+  let valuePool = null;
+  function pool() {
+    if (valuePool) return valuePool; valuePool = {};
+    try { for (const l of lab().getCatalog(true)) for (const t of l.data.tasks) for (const [k, v] of Object.entries(t.expected || {})) (valuePool[k] ||= new Set()).add(String(v)); } catch {}
+    return valuePool;
+  }
+  R.choices = (key, value) => {
+    const v = String(value), out = new Set([v]);
+    const pair = PAIRS.find(p => p.some(x => norm(x) === norm(v))); if (pair) pair.forEach(x => out.add(x));
+    else if (/^\d+$/.test(v)) { const n = +v; [n * 2, Math.max(1, Math.round(n / 2)), n + (n >= 100 ? 100 : 1)].forEach(x => out.add(String(x))); }
+    else if (/^(\d+\.){3}\d+(\/\d+)?$/.test(v)) { const [ip, b] = v.split('/'), o = ip.split('.'); out.add([...o.slice(0, 3), (+o[3] + 1) % 255].join('.') + (b ? '/' + b : '')); if (b) out.add(ip + '/' + (+b === 24 ? 16 : 24)); else out.add([o[0], o[1], (+o[2] + 1) % 255, o[3]].join('.')); }
+    else if (/-[AB]$/i.test(v)) out.add(v.replace(/-([AB])$/i, (_, c) => '-' + (c.toUpperCase() === 'A' ? 'B' : 'A')));
+    else if (/\d+$/.test(v)) out.add(v.replace(/(\d+)$/, d => String(+d + 1).padStart(d.length, '0')));
+    const extra = [...(pool()[key] || [])].filter(x => !out.has(x));
+    for (const x of extra) { if (out.size >= 3) break; out.add(x); }
+    if (out.size < 2) out.add('Keep current setting');
+    return [...out].sort((a, b) => a.localeCompare(b));
+  };
   /* ---------------------------------------------------------------- IT Service Desk */
   function serviceDesk(ownerWin, tab) {
     const data = rt().current.data, recs = records();
@@ -243,7 +265,7 @@
         $$('[data-smt-task]', dlg).forEach(b => b.onclick = () => { sel = b.dataset.smtTask; draw(); });
         const t = list.find(x => x.id === sel), pane = dlg.querySelector('[data-smt-pane]');
         if (!t) { pane.innerHTML = '<p class="rt-note">Nothing to configure.</p>'; return; }
-        pane.innerHTML = `<div class="rt-tabs"><button type="button" class="on">Properties</button></div><div class="rt-tabpage"><p><b>${esc(t.title)}</b></p>${t.evidence?.length ? `<table class="rt-grid">${t.evidence.map(r => `<tr>${r.map(c => `<td>${esc(String(c).replace(/<[^>]+>/g, ''))}</td>`).join('')}</tr>`).join('')}</table>` : ''}${t.fields.map(([k, l, type, opts]) => `<label class="rt-row2"><span>${esc(LABEL(l))}:</span>${type === 'select' ? `<select data-smt-f="${k}"><option value=""></option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<input data-smt-f="${k}">`}</label>`).join('')}<p class="rt-note" data-smt-msg></p></div><div class="rt-btns"><button type="button" class="rt-default" data-rt-act="ok">OK</button><button type="button" data-rt-act="apply">Apply</button></div>`;
+        pane.innerHTML = `<div class="rt-tabs"><button type="button" class="on">Properties</button></div><div class="rt-tabpage"><p><b>${esc(t.title)}</b></p>${t.evidence?.length ? `<table class="rt-grid">${t.evidence.map(r => `<tr>${r.map(c => `<td>${esc(String(c).replace(/<[^>]+>/g, ''))}</td>`).join('')}</tr>`).join('')}</table>` : ''}${t.fields.map(([k, l, type, opts]) => `<label class="rt-row2"><span>${esc(LABEL(l))}:</span><select data-smt-f="${k}"><option value=""></option>${(type === 'select' ? opts : R.choices(k, t.expected[k])).map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`).join('')}<p class="rt-note" data-smt-msg></p></div><div class="rt-btns"><button type="button" class="rt-default" data-rt-act="ok">OK</button><button type="button" data-rt-act="apply">Apply</button></div>`;
         const apply = () => {
           const values = Object.fromEntries(t.fields.map(([k]) => [k, (pane.querySelector(`[data-smt-f="${k}"]`)?.value || '').trim()]));
           const msg = pane.querySelector('[data-smt-msg]');
@@ -265,7 +287,7 @@
       if (tool === 'Cloud Management Console' && R.cloudPlan) return [{action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops}, ...R.cloudPlan(t)];
       return [
         {action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops},
-        {action: 'ui', taskId: t.id, app: 'server', text: `Select ${code(t.title)} in the left pane and set:<ul>${t.fields.map(([k, l]) => `<li>${esc(LABEL(l))}: ${code(t.expected[k])}</li>`).join('')}</ul>Click ${code('OK')}, then ${code('Close')}.`, ops: [{op: 'click', sel: `[data-smt-task="${t.id}"]`}, ...t.fields.map(([k, , type]) => ({op: type === 'select' ? 'select' : 'fill', sel: `.rt-dlg[data-rt-dlg="smtool"] [data-smt-f="${k}"]`, value: t.expected[k]})), {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] [data-rt-act="ok"]'}, {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] footer [data-rt-act="close"]'}]}
+        {action: 'ui', taskId: t.id, app: 'server', text: `${R.serverTools?.[tool] && technical().some(x => R.serverTools[tool].handles(x)) ? `In Actions click ${code('Other recovery tasks...')}. ` : ''}Select ${code(t.title)} in the left pane and set:<ul>${t.fields.map(([k, l]) => `<li>${esc(LABEL(l))}: ${code(t.expected[k])}</li>`).join('')}</ul>Click ${code('OK')}, then ${code('Close')}.`, ops: [...(R.serverTools?.[tool] && technical().some(x => R.serverTools[tool].handles(x)) ? [{op: 'click', sel: '[data-rt-more]'}] : []), {op: 'click', sel: `[data-smt-task="${t.id}"]`}, ...t.fields.map(([k, , type]) => ({op: 'select', sel: `.rt-dlg[data-rt-dlg="smtool"] [data-smt-f="${k}"]`, value: t.expected[k]})), {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] [data-rt-act="ok"]'}, {op: 'click', sel: '.rt-dlg[data-rt-dlg="smtool"] footer [data-rt-act="close"]'}]}
       ];
     }
     return {render, plan};
