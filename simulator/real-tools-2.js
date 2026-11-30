@@ -41,6 +41,7 @@
   }
   function isOpen(st, n) { let p = n.parent; while (p) { if (st.closed.has(p)) return false; p = st.parents[p]; } return true; }
   function treeWithParents(st, list) { st.parents = {}; list.forEach(n => { if (n.parent) st.parents[n.id] = n.parent; }); const kids = new Set(list.map(n => n.parent).filter(Boolean)); list.forEach(n => { n.kids = kids.has(n.id); }); return list; }
+  R.mmc = mmc; R.treeWithParents = treeWithParents;
   const notNeeded = (win, title) => msgbox(title, 'That action exists on a real server but isn’t needed for this ticket.', {owner: win});
 
   /* Ticket fields that a console records through an extension tab (abstract incident decisions). */
