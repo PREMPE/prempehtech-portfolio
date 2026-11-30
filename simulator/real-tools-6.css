@@ -1,0 +1,32 @@
+/* Round 6 replicas: Server Manager file shares, Task Scheduler, WSUS, IIS Manager, Failover Cluster Manager. */
+.rt-dlg .r6-sm{display:grid;grid-template-columns:170px 1fr;gap:8px;padding:10px 0;min-height:300px}
+.rt-dlg .r6-sm nav{display:flex;flex-direction:column;background:#fff;border:1px solid #ccc;padding:4px 0}
+.rt-dlg .r6-sm nav b{padding:4px 10px;font-weight:600}
+.rt-dlg .r6-sm nav span{padding:3px 10px 3px 18px}
+.rt-dlg .r6-sm nav span.on{background:#1979ca;color:#fff}
+.rt-dlg .r6-h{display:flex;align-items:center;gap:10px;padding:4px 0 6px}
+.rt-dlg .r6-h span{color:#666}
+.rt-dlg .r6-h button{margin-left:auto;min-width:0}
+.rt-dlg .r6-table tr[data-fs-share],.rt-dlg .r6-table tr[data-ts-task],.rt-dlg .r6-table tr[data-wsus-kb],.rt-dlg .r6-table tr[data-iis-cert],.rt-dlg .r6-table tr[data-fc-node],.rt-dlg .r6-table tr[data-fc-disk]{cursor:default}
+.rt-dlg .r6-wiz{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:10px 0;min-height:300px}
+.rt-dlg .r6-wiz nav{display:flex;flex-direction:column;gap:2px}
+.rt-dlg .r6-wiz nav button{min-width:0;text-align:left;background:transparent;border:1px solid transparent}
+.rt-dlg .r6-wiz nav button.on{background:#cce8ff;border-color:#99d1ff}
+.rt-dlg .r6-wiz h3{margin:0 0 8px;font:300 18px var(--win-font,"Segoe UI",Arial);color:#1979ca}
+.rt-dlg .r6-mmc{display:grid;grid-template-columns:190px 1fr 150px;gap:6px;padding:10px 0;min-height:320px}
+.rt-dlg .r6-mmc .rt-mini-tree{max-height:none}
+.rt-dlg .r6-mmc .rt-mini-tree button.d2,.rt-dlg .r6-mmc .rt-mini-tree span.d2{padding-left:20px}
+.rt-dlg .r6-mmc .rt-mini-tree button.d3,.rt-dlg .r6-mmc .rt-mini-tree span.d3{padding-left:34px}
+.rt-dlg .r6-mmc>div:nth-child(2){background:#fff;border:1px solid #828790;overflow:auto;max-height:420px;padding:4px}
+.rt-dlg .r6-actions{display:flex;flex-direction:column;background:#fff;border:1px solid #828790}
+.rt-dlg .r6-actions h4,.rt-dlg .r6-actions h5{margin:0;padding:3px 8px;font:600 12px var(--win-font,"Segoe UI",Arial);background:#e8edf3;border-bottom:1px solid #d9e2ec}
+.rt-dlg .r6-actions button{min-width:0;text-align:left;background:transparent;border:0;padding:3px 8px 3px 16px;white-space:normal}
+.rt-dlg .r6-actions button:hover{background:#e5f3ff}
+.rt-dlg .r6-detail{margin-top:8px;padding:6px 8px;border-top:1px solid #ddd}
+.rt-dlg .r6-iish{margin:2px 4px 8px;font:300 18px var(--win-font,"Segoe UI",Arial)}
+.rt-dlg .r6-iisicons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px}
+.rt-dlg .r6-iisicons span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;text-align:center}
+.rt-dlg .r6-iisicons i{width:32px;height:32px;background:linear-gradient(135deg,#69b7f5,#215e9d);border-radius:3px}
+.rt-dlg .r6-msg{min-height:16px;margin:4px 0 0;font-size:12px}
+.rt-dlg .r6-msg.good{color:#107c10}.rt-dlg .r6-msg.bad{color:#a4262c}
+@media (max-width:780px){.rt-dlg .r6-mmc,.rt-dlg .r6-sm,.rt-dlg .r6-wiz{grid-template-columns:1fr}.rt-dlg .r6-actions{display:none}}

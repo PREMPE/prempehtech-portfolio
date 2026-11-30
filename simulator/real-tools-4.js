@@ -11,6 +11,7 @@
 
   /* ---------------------------------------------------------------- task classification */
   const RECORD = new Set(['case', 'scope', 'rollback', 'checkpoint', 'stopCondition', 'exercise', 'evidence', 'monitoring', 'residualRisk', 'outcome', 'followUp', 'result', 'monitor', 'finding', 'cause', 'root', 'service', 'serviceIssue', 'activity', 'response', 'logs', 'manifest', 'package', 'export', 'host']);
+  R.commitTask = (...a) => commitTask(...a);
   const isRecord = t => (t.app === 'server' || t.app === 'event') && t.type === 'form' && t.fields.every(([k]) => RECORD.has(k));
   const records = () => rt().current.data.tasks.filter(isRecord);
   R.isRecord = isRecord;
@@ -216,6 +217,7 @@
         if (b.dataset.smMenu === 'tools') menu(r.left - 120, r.bottom, [...(records().some(t => t.app === 'server') ? [{cmd: 'sd', label: 'IT Service Desk (Incidents and Changes)'}, '-'] : []), ...tools.map(x => ({cmd: 'tool:' + x, label: x})), ...(tools.length ? ['-'] : []), ...LINKED.map(([l, a]) => ({cmd: 'app:' + a, label: l})), {cmd: 'cm', label: 'Computer Management'}, {cmd: 'tsched', label: 'Task Scheduler'}, {cmd: 'wf', label: 'Windows Defender Firewall with Advanced Security'}], cmd => {
           if (cmd === 'sd') serviceDesk(win);
           else if (cmd === 'tool:Cloud Management Console' && R.cloudHandles) lab().openApp('cloudconsole');
+          else if (cmd.startsWith('tool:') && R.serverTools?.[cmd.slice(5)] && technical().some(t => toolFor(t) === cmd.slice(5) && R.serverTools[cmd.slice(5)].handles(t))) R.serverTools[cmd.slice(5)].open(win);
           else if (cmd.startsWith('tool:')) toolDialog(win, cmd.slice(5));
           else if (cmd.startsWith('app:')) lab().openApp(cmd.slice(4));
           else msgbox('Server Manager', 'That tool isn’t needed for this ticket.', {owner: win});
@@ -231,8 +233,9 @@
       return `<div class="sm-welcome"><h3>WELCOME TO SERVER MANAGER</h3><div class="sm-quick"><div class="sm-qs"><b>QUICK START</b></div><ol><li><span>1</span>Configure this local server</li><li><span>2</span>Add roles and features</li><li><span>3</span>Add other servers to manage</li><li><span>4</span>Create a server group</li><li><span>5</span>Connect this server to cloud services</li></ol></div></div><h4 class="sm-rh">ROLES AND SERVER GROUPS <span>Roles: 4 | Server groups: 1 | Servers total: 5</span></h4><div class="sm-tiles">${['AD DS', 'DNS', 'File and Storage Services', 'IIS', 'Local Server', 'All Servers'].map((n, i) => `<div class="sm-tile"><b><i></i>${n}<span>${i === 4 ? 1 : i === 5 ? 5 : 1}</span></b><p>Manageability</p><p>Events</p><p>Services</p><p>Performance</p><p>BPA results</p></div>`).join('')}</div>`;
     }
     const LABEL = s => s.replace(/([A-Z])/g, ' $1').replace(/^\w/, c => c.toUpperCase());
+    R.serverToolDialog = (win, tool) => toolDialog(win, tool);
     function toolDialog(win, tool) {
-      const list = technical().filter(t => toolFor(t) === tool);
+      const list = technical().filter(t => toolFor(t) === tool && !R.serverTools?.[tool]?.handles(t));
       let sel = list.find(t => !done(t.id))?.id || list[0]?.id;
       const dlg = dialog({id: 'smtool', title: tool, owner: win, width: 640, icon: 'admin', html: `<div class="smt"><div class="smt-tree"><b>${esc(tool)}</b><span>DC01 (local)</span><div data-smt-list></div></div><div class="smt-pane" data-smt-pane></div></div><footer class="rt-btns"><button type="button" data-rt-act="close">Close</button></footer>`});
       const draw = () => {
@@ -258,6 +261,7 @@
       const openTools = (text, cmd) => ({text, ops: [{op: 'click', sel: `${W} [data-sm-menu="tools"]`}, {op: 'click', sel: `.rt-menu [data-rt-cmd="${cmd}"]`}]});
       if (isRecord(t)) return sdPlan(t, openTools(`In ${code('Server Manager')}, open the ${code('Tools')} menu (top right) and choose ${code('IT Service Desk (Incidents and Changes)')}.`, 'sd'));
       const tool = toolFor(t), o = openTools(`In ${code('Server Manager')}, open ${code('Tools')} and choose ${code(tool)}.`, 'tool:' + tool);
+      const replica = R.serverTools?.[tool]; if (replica?.handles(t)) return replica.plan(t, o);
       if (tool === 'Cloud Management Console' && R.cloudPlan) return [{action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops}, ...R.cloudPlan(t)];
       return [
         {action: 'ui', taskId: t.id, app: 'server', text: o.text, ops: o.ops},

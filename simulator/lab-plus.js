@@ -11,7 +11,7 @@
  function save(){
   if(paused||!active||active!==key()||!rt().current.level)return;
   try{const windows=[...document.querySelectorAll('.vm-window[data-app]')].map(w=>({app:w.dataset.app,style:w.getAttribute('style'),classes:['maximized','hidden','workspace-snap-left','workspace-snap-right'].filter(c=>w.classList.contains(c)),fields:[...w.querySelectorAll('[data-field]')].map(f=>[f.dataset.field,f.value])}));
-   localStorage.setItem(active,JSON.stringify({version:1,started,mistakes,incident,snapshot:env().snapshot(),windows}));
+   localStorage.setItem(active,JSON.stringify({version:1,started,mistakes,incident,snapshot:env().snapshot(),windows,realTools:window.PrempehRealTools?.capture?.()||null}));
   }catch{const status=document.querySelector('[data-attempt-status]');if(status)status.textContent='Could not save: browser storage is unavailable or full.';}
  }
  function discard(){if(active)localStorage.removeItem(active);active=null;skip=true;}
@@ -25,7 +25,7 @@
   paused=true;const d=modal('Resume saved lab');d.addEventListener('cancel',e=>e.preventDefault());d.append(node('p','Restore your configuration, notes, checks and windows from this browser, or start a fresh attempt. Monthly credit is still checked by the server.'));
   d.append(btn('Resume attempt',()=>{try{env().restore(saved.snapshot);started=saved.started;mistakes=saved.mistakes||[];incident=saved.incident;for(const w of saved.windows||[]){if(!rt().APP_DEFS[w.app])continue;PrempehDesktopLab.openApp(w.app);const el=document.querySelector(`.vm-window[data-app="${w.app}"]`);if(!el)continue;for(const c of w.classes||[])if(['maximized','hidden','workspace-snap-left','workspace-snap-right'].includes(c))el.classList.add(c);for(const [id,value] of w.fields||[]){const f=[...el.querySelectorAll('[data-field]')].find(x=>x.dataset.field===id);if(f)f.value=value;} // Geometry is applied as individual bounded properties, never as arbitrary saved CSS.
     const geometry=document.createElement('div');geometry.setAttribute('style',w.style||'');for(const prop of ['left','top','width','height']){const v=geometry.style[prop];if(/^\d+(\.\d+)?(px|%)$/.test(v))el.style[prop]=v;}
-   }paused=false;d.close();save();}catch{d.append(node('p','This saved attempt cannot be restored. Start fresh.'));}}),btn('Start fresh',()=>{localStorage.removeItem(active);paused=false;d.close();save();}));d.showModal();
+   }window.PrempehRealTools?.restore?.(saved.realTools);paused=false;d.close();save();}catch{d.append(node('p','This saved attempt cannot be restored. Start fresh.'));}}),btn('Start fresh',()=>{localStorage.removeItem(active);paused=false;d.close();save();}));d.showModal();
  }
  function evidence(){
   const d=modal('Operations evidence & incident challenges');

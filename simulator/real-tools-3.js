@@ -140,6 +140,7 @@
   }
   install();
   document.addEventListener('DOMContentLoaded', install);
+  R.stateHook?.('ios', {capture: () => ios.lab === rt().current ? ios.cfg : null, restore: v => { if (v) { ios.lab = rt().current; ios.cfg = v; } }});
 
   /* ---------------------------------------------------------------- Edge firewall web configurator */
   const {dialog, closeDialog, msgbox, $, $$} = R.ui;
