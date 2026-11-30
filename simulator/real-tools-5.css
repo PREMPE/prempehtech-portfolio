@@ -72,3 +72,6 @@
 #vmDesktop .rt-sec .sec-kpis b{display:block;font-size:28px;color:#0f6cbd}
 #vmDesktop .rt-sec .sec-kpis span{color:#605e5c}
 @media (max-width:780px){#vmDesktop .rt-portal .pt-body{grid-template-columns:1fr}#vmDesktop .rt-portal .pt-nav{display:none}#vmDesktop .rt-aws .aws-search{display:none}}
+.rt-portal .pt-radios{display:flex;gap:16px;padding:4px 0}
+.rt-portal .pt-radios label{display:flex;align-items:center;gap:6px;font-weight:400}
+.rt-portal input[type=number]{width:120px}
