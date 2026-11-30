@@ -21,6 +21,7 @@ class WalkthroughTests(unittest.TestCase):
                 p.wait_for_function('(i)=>document.querySelector(`[data-experiment-step="${i}"]`).disabled && !document.querySelector(`[data-experiment-output="${i}"]`).textContent.includes("Not run yet")',arg=s['experiment'],timeout=20000)
                 self.assertNotIn('could not finish',win.locator(f'[data-experiment-output="{s["experiment"]}"]').inner_text())
             elif action=='caseStudy':
+                p.locator('[data-open-folder="Lab Workspace"]').dblclick()
                 p.locator(f'[data-cyber-case="{s["caseId"]}"]').click()
                 d=p.get_by_role('dialog',name='Integrated case study')
                 tasks=p.evaluate('(id)=>PrempehDesktopLab.getScenario("cyber",id).tasks',s['caseId'])
@@ -94,7 +95,8 @@ class WalkthroughTests(unittest.TestCase):
 
     def test_vlan_walkthrough_and_show_control_do_not_skip_learning(self):
         p=self.page;p.locator('[data-project=networking][data-project-level="3"]').click()
-        p.locator('.vm-desktop-icon[data-app=switch]').click(button='right')
+        p.locator('[data-open-folder="Network Tools"]').dblclick()
+        p.locator('.vm-folder-item[data-app=switch]').click(button='right')
         p.locator('#workspaceContext').get_by_role('menuitem',name='Open',exact=True).click()
         self.assertTrue(p.locator('.vm-window[data-app=switch]').is_visible())
         p.locator('.vm-window[data-app=switch] .vm-close').click()
