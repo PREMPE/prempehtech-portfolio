@@ -11,7 +11,7 @@
     <title>YouTube Videos | PrempehTech</title>
     <meta
         name="description"
-        content="PrempehTech YouTube networking lessons with video links, lesson summaries, teaching slides, and network diagram downloads."
+        content="PrempehTech YouTube enterprise IT and networking lessons with video links, lesson summaries, teaching slides, and network diagram downloads."
     >
     <link rel="canonical" href="https://prempehtech.ca/youtube-videos/">
 
@@ -273,6 +273,95 @@
             border: 1px solid #2f7ec4;
             border-radius: 16px;
             box-shadow: 0 14px 34px rgba(15, 78, 140, .17);
+        }
+
+        #lab-overview {
+            grid-column: 1 / -1;
+            scroll-margin-top: 16px;
+        }
+
+        #lab-overview .part-label {
+            background: #ffdf84;
+            color: #10365e;
+        }
+
+        .overview-body {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 24px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .overview-body p {
+            margin: 0 0 12px;
+        }
+
+        .infrastructure {
+            background: rgba(4, 54, 110, .35);
+            padding: 16px 20px;
+            border-radius: 12px;
+            align-self: start;
+        }
+
+        .infrastructure h3 {
+            margin: 0;
+            font-size: 17px;
+        }
+
+        .infrastructure ul {
+            margin: 10px 0 0;
+            padding-left: 18px;
+            font-size: 14px;
+        }
+
+        .lab-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 12px 0;
+            font-size: 13px;
+        }
+
+        .lab-stats strong {
+            display: block;
+            font-size: 26px;
+            line-height: 1.15;
+            color: #ffdf84;
+        }
+
+        .overview-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .overview-actions a {
+            min-height: 44px;
+            font-size: 13px;
+        }
+
+        .overview-actions .download-button {
+            background: #edf7ff;
+            color: #07549b;
+        }
+
+        .overview-actions .download-button:hover {
+            background: #cfeaff;
+        }
+
+        @media (max-width: 820px) {
+            .overview-body {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .overview-actions a {
+                width: 100%;
+            }
         }
 
         .lesson-card[hidden] {
@@ -587,26 +676,6 @@
             </div>
         </section>
 
-        <section class="wrap" id="lab-roadmap" aria-label="Lab overview and global build order">
-            <div class="download-grid">
-                <div class="download-item">
-                    <div class="download-copy">
-                        <strong>Lab Global Build Order and Overview</strong>
-                        <span>Start here for the network diagram, all 20 virtual machines and the order of the 212 labs.</span>
-                    </div>
-                    <a class="download-button" href="/assets/youtube-videos/lab-roadmap.pptx" download>Download PPTX</a>
-                </div>
-                <div class="download-item">
-                    <div class="download-copy">
-                        <strong>Lab overview and build order (PDF)</strong>
-                        <span>Open the same guide in your browser and follow along as you build.</span>
-                    </div>
-                    <a class="download-button" href="/assets/youtube-videos/lab-roadmap.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>
-                </div>
-            </div>
-            <br>
-        </section>
-
         <div class="wrap">
             <section class="video-search" aria-label="Search YouTube lessons">
                 <form class="search-form" id="video-search-form" role="search">
@@ -631,7 +700,7 @@
                 </form>
 
                 <div class="search-meta">
-                    <span id="video-result-count">6 videos</span>
+                    <span id="video-result-count"></span>
                 </div>
             </section>
 
@@ -639,7 +708,59 @@
                 No videos matched your search. Try another topic or keyword.
             </div>
 
-            <section class="video-list" id="video-list" aria-label="YouTube networking lessons">
+            <section class="video-list" id="video-list" aria-label="YouTube enterprise IT and networking lessons">
+
+                <article class="lesson-card" id="lab-overview">
+                    <div class="lesson-main">
+                        <span class="part-label">START HERE · LAB OVERVIEW</span>
+                        <h2>Lab Global Build Order and Overview</h2>
+                        <div class="overview-body">
+                            <div>
+                                <p>Welcome to the Prempeh Tech Enterprise IT Infrastructure Lab Series, a comprehensive, hands-on curriculum consisting of 212 practical labs designed to develop the skills required to build, configure, secure, manage and troubleshoot an enterprise IT environment from the ground up.</p>
+                                <div class="overview-actions">
+                                    <a class="youtube-link" href="https://www.youtube.com/watch?v=1aQjokxfhCA" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+                                    <a class="download-button" href="/assets/youtube-videos/lab-roadmap.pptx" download>Download PowerPoint</a>
+                                    <a class="download-button" href="/assets/youtube-videos/lab-roadmap.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>
+                                </div>
+                                <p>This introductory lesson provides a complete overview of the infrastructure, network architecture, technologies, system dependencies and recommended implementation sequence.</p>
+                                <p>Throughout the series, learners will progressively build an interconnected enterprise environment, gaining practical experience across networking, systems administration, cybersecurity and hybrid cloud infrastructure.</p>
+                                <p>Each lab builds upon previous configurations, helping learners understand how individual technologies work together within an organization.</p>
+                            </div>
+                            <section class="infrastructure">
+                                <h3>Infrastructure overview</h3>
+                                <div class="lab-stats">
+                                    <span><strong>212</strong>hands-on practical labs</span>
+                                    <span><strong>20</strong>virtual machines</span>
+                                    <span><strong>15</strong>server-role systems</span>
+                                    <span><strong>6</strong>virtual switches</span>
+                                </div>
+                                <ul>
+                                    <li>Segmented enterprise networks</li>
+                                    <li>Centralized IT administration</li>
+                                    <li>Enterprise firewall and routing infrastructure</li>
+                                    <li>Dedicated DMZ</li>
+                                    <li>External network environment</li>
+                                    <li>Hybrid cloud infrastructure</li>
+                                    <li>AWS and Microsoft Azure integration</li>
+                                </ul>
+                            </section>
+                        </div>
+                        <div class="topics">
+                            <span>Enterprise IT Infrastructure</span>
+                            <span>Lab Overview</span>
+                            <span>Global Build Order</span>
+                            <span>Network Architecture</span>
+                            <span>Virtualization</span>
+                            <span>Networking</span>
+                            <span>Systems Administration</span>
+                            <span>Cybersecurity</span>
+                            <span>AWS</span>
+                            <span>Microsoft Azure</span>
+                            <span>Hybrid Cloud</span>
+                            <span>212 Practical Labs</span>
+                        </div>
+                    </div>
+                </article>
 
                 <article class="lesson-card" id="network-part-1">
                     <div class="lesson-main">
