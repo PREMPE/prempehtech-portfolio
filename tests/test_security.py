@@ -64,6 +64,8 @@ class SecurityTests(unittest.TestCase):
                 page.add_init_script("window.violations=[];document.addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));")
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.route('https://**/*',lambda r:r.abort())
+                # an aborted frame has no storage, so the setup script would fail inside it: give the embed a blank page
+                page.route('https://embed.waze.com/**',lambda r:r.fulfill(content_type='text/html',body='<!doctype html>'))
                 page.goto(self.url.removesuffix('simulator/')+file.relative_to(root).as_posix())
                 page.wait_for_timeout(100)
                 self.assertEqual(page.evaluate('window.violations'),[])
