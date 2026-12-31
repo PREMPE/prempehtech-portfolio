@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -85,6 +85,19 @@ Limits: IPv4 only, no dynamic routing, no inbound port forwarding, and the tools
 Finance and Sales are one floor up, above the IT manager and Network operations, so signal reaches them weakly through the floor. Ottawa hears nothing from headquarters and needs its own access point.
 
 Limits: signal comes from distance, walls, floors, power and three fixed neighbouring networks. Channels are 20 MHz wide, and there is no weather radar, roaming delay or interference from other equipment. The practice devices are not computers you can sign in to, and their addresses are not listed as DHCP leases.
+
+## Fixing a connection from the desktop
+
+`connection.js` adds two tools. It needs only its script tag, and nothing new in `network()`.
+
+- **Connection Troubleshooter**, on every Windows machine, checks the adapter, link, address, gateway, DNS, remembered names, company sign-in and internet, and stops at the first problem. It can renew the address or clear remembered names. An administrator can also turn the adapter on or go back to automatic settings. It says only what the computer can see, so it never names the port, VLAN or riser at fault.
+- **Help Desk**, on ADMIN, IT-MGR and the Network operations computers, lists the reports people send from the troubleshooter. A report shows whether neighbouring computers are affected too, and whether the computer works now.
+
+Network Connections can release and renew the address, and shows when the lease was obtained. A port with a link that leads nowhere, for example in the wrong VLAN, now shows a link and a 169.254 address. Before, it looked unplugged.
+
+1. Open the Finance repair ticket. On FIN-01, run the troubleshooter and report the problem.
+2. On ADMIN, open the report in Help Desk. SALES-01 has no link either, so look for something they share.
+3. Repair it, then check that the report shows **Working now** and close it.
 
 ## Known gaps
 

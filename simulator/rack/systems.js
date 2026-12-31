@@ -29,13 +29,16 @@
     const no = reason => ({name: null, reason}); if (!isOn(sys, id, net)) return no(`${id} has no power.`); if (!machine(sys, id).nic.enabled) return no('The network adapter is disabled.');
     const rackHost = net?.hosts?.[id] ?? RACK[id];
     if (!rackHost) return {name: 'staff'}; if (!net?.devices) return {name: GUESTS.includes(id) ? 'guest' : 'staff'};
-    const r = E.reach(net, rackHost, UPLINK); if (!r.ok) return no(r.stop.message);
+    const r = E.reach(net, rackHost, UPLINK); if (!r.ok) return {...no(r.stop.message), linked: E.linkUp(net, `${rackHost}/1`)}; // The port can have a link and still lead nowhere.
     return {name: Object.keys(NETWORKS).find(n => NETWORKS[n].vlans.includes(r.vlan)) ?? `vlan ${r.vlan}`};
   }
-  /** The settings a machine is really using now, or null when its cable or adapter is down. */
-  function address(sys, id, net) {
-    const at = segment(sys, id, net), m = machine(sys, id); if (!at.name) return null; if (!m.nic.dhcp) return {ip: m.nic.ip, mask: m.nic.mask, gateway: m.nic.gateway, dns: m.nic.dns, dhcp: false, segment: at.name};
-    if (m.lease?.segment === at.name) return {...m.lease, dhcp: true}; const n = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 60000, 7);
+  /** The settings a machine is really using now, or null when it is not on any network. */
+  const address = (sys, id, net) => { const at = segment(sys, id, net); return at.name ? settingsOn(sys, id, at) : null; };
+  /** What the machine itself shows: as address(), but also when its port has a link that leads nowhere. Null means no link. */
+  const present = (sys, id, net) => { const at = segment(sys, id, net); return at.name || at.linked ? settingsOn(sys, id, at) : null; };
+  function settingsOn(sys, id, at) {
+    const m = machine(sys, id); if (!m.nic.dhcp) return {ip: m.nic.ip, mask: m.nic.mask, gateway: m.nic.gateway, dns: m.nic.dns, dhcp: false, segment: at.name};
+    if (m.lease && m.lease.segment === at.name) return {...m.lease, dhcp: true}; const n = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 60000, 7);
     return {ip: `169.254.${1 + Math.floor(n / 254)}.${1 + n % 254}`, mask: '255.255.0.0', gateway: '', dns: '', dhcp: true, auto: true, segment: at.name};
   }
   const ownerOf = (sys, ip, net) => Object.keys(sys.machines).find(id => address(sys, id, net)?.ip === ip);
@@ -102,14 +105,14 @@
   function reserve(sys, index, id, ip) { const s = sys.dhcp.scopes[index]; machine(sys, id); if (ip && (!isIp(ip) || !sameNet(ip, NETWORKS[s.network].base, MASK))) fail('bad-address', 'The reserved address must be inside the scope’s network.'); if (ip && Object.entries({...s.reservations}).some(([m, x]) => m !== id && x === ip)) fail('address-taken', `${ip} is already reserved.`); return edit(sys, n => { if (ip) n.dhcp.scopes[index].reservations[id] = ip; else delete n.dhcp.scopes[index].reservations[id]; }); }
   function release(sys, id) { return edit(sys, s => { s.machines[id].lease = null; s.dhcp.scopes.forEach(x => { delete x.leases[id]; }); }); }
   /** Ask for an address. Always returns the new state, plus whether a server answered. */
-  function renew(sys, id, net) {
-    const m = machine(sys, id), at = segment(sys, id, net), no = (code, message, state = sys) => ({ok: false, code, message, sys: state}); if (!m.nic.dhcp) return no('static', 'The operation failed as no adapter is in the state permissible for this operation.'); if (!at.name) return no('no-link', `No operation can be performed while the network cable is unplugged. ${at.reason}`);
+  function renew(sys, id, net, now = Date.now()) {
+    const m = machine(sys, id), at = segment(sys, id, net), no = (code, message, state = sys) => ({ok: false, code, message, sys: state}); if (!m.nic.dhcp) return no('static', 'The operation failed as no adapter is in the state permissible for this operation.'); if (!at.name && !at.linked) return no('no-link', `No operation can be performed while the network cable is unplugged. ${at.reason}`);
     const none = no('no-server', 'An error occurred while renewing interface Ethernet: unable to contact your DHCP server. Request has timed out.', release(sys, id)), index = sys.dhcp.scopes.findIndex(s => s.network === at.name), scope = sys.dhcp.scopes[index];
     if (at.name === 'guest' && !G.relays(sys, net?.edge)) return none;
     if (segment(sys, 'DC-01', net).name !== 'staff' || !sys.machines['DC-01'].services.DHCP || !scope?.active) return none; // The server must be on the network too.
     const used = new Set([...Object.entries(scope.leases), ...Object.entries(scope.reservations)].filter(([k]) => k !== id).map(([, ip]) => ip).concat(Object.values(sys.machines).filter(x => !x.nic.dhcp).map(x => x.nic.ip)));
     let ip = scope.reservations[id] ?? scope.leases[id] ?? null; if (!scope.reservations[id] && ip && (num(ip) < num(scope.start) || num(ip) > num(scope.end) || used.has(ip))) ip = null; for (let n = num(scope.start); !ip && n <= num(scope.end); n++) if (!used.has(dotted(n))) ip = dotted(n); if (!ip) return none;
-    const next = edit(release(sys, id), s => { s.dhcp.scopes[index].leases[id] = ip; s.machines[id].lease = {ip, mask: MASK, gateway: scope.gateway, dns: scope.dns, segment: at.name}; }); return {ok: true, ip, sys: register(next, id, net)};
+    const next = edit(release(sys, id), s => { s.dhcp.scopes[index].leases[id] = ip; s.machines[id].lease = {ip, mask: MASK, gateway: scope.gateway, dns: scope.dns, segment: at.name, time: now}; }); return {ok: true, ip, sys: register(next, id, net)};
   }
   /** What a machine does when it starts or its cable changes: ask for an address if it has none that fits. */
   const boot = (sys, id, net) => { const a = address(sys, id, net); return a?.auto ? renew(sys, id, net).sys : sys; };
@@ -286,6 +289,6 @@
   }
   function valid(sys) { try { if (sys?.version !== 1 || sys.gateway !== undefined && !G.valid(sys.gateway)) return false; for (const id of Object.keys(create().machines)) address(sys, id, null); monitor(sys, D.create(), null, 0); return Object.hasOwn(sys.files.nodes, sys.files.root) && Object.values(sys.files.nodes).every(n => n.parent === null || Object.hasOwn(sys.files.nodes, n.parent)) && sys.files.shares.every(s => Array.isArray(s.acl)); } catch { return false; } }
 
-  const api = Object.freeze({SystemError, RACK, NETWORKS, LOCAL, CLOUD_KEY, LEVELS, SOURCES, OUTSIDE, HOST_MEMORY, create, valid, isOn, segment, address, connect, note, online, zoneOnline, lookup, resolve, flush, setRecord, removeRecord, setForwarder, register, domainUp, setScope, removeScope, reserve, release, renew, boot, setNic, setService, signIn, enter, file, inside, entries, access, openShare, readFile, writeFile, newFile, removeFile, setAcl, setShare, removeShare, volumeOk, storageStatus, failDisk, replaceDisk, createVolume, setVm, createVm, resizeVm, removeVm, checkpoint, revert, web, runBackup, restore, connectSite, disconnectSite, addInstance, setInstance, removeInstance, syncIdentity, monitor, acknowledge, FAULTS, faultOf, breakSomething, faultFixed, endFault, showHint});
+  const api = Object.freeze({SystemError, RACK, NETWORKS, LOCAL, CLOUD_KEY, LEVELS, SOURCES, OUTSIDE, HOST_MEMORY, create, valid, isOn, segment, address, present, connect, note, online, zoneOnline, lookup, resolve, flush, setRecord, removeRecord, setForwarder, register, domainUp, setScope, removeScope, reserve, release, renew, boot, setNic, setService, signIn, enter, file, inside, entries, access, openShare, readFile, writeFile, newFile, removeFile, setAcl, setShare, removeShare, volumeOk, storageStatus, failDisk, replaceDisk, createVolume, setVm, createVm, resizeVm, removeVm, checkpoint, revert, web, runBackup, restore, connectSite, disconnectSite, addInstance, setInstance, removeInstance, syncIdentity, monitor, acknowledge, FAULTS, faultOf, breakSomething, faultFixed, endFault, showHint});
   if (node) module.exports = api; else window.PrempehSystems = api;
 })();

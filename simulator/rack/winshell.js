@@ -4,9 +4,9 @@
   const node = typeof module === 'object' && module.exports, S = node ? require('./systems.js') : window.PrempehSystems, D = node ? require('./directory.js') : window.PrempehDirectory;
   const row = (k, v) => `   ${(k + ' ').padEnd(36, '. ')}: ${v}`, OK = 'The command completed successfully.';
   function ipconfig(c, all) {
-    const a = S.address(c.sys, c.id, c.net), m = c.sys.machines[c.id], head = ['', 'Windows IP Configuration', '']; if (all) head.push(row('Host Name', c.id), row('Primary Dns Suffix', m.joined ? D.DOMAIN.dns : ''), '');
+    const a = S.present(c.sys, c.id, c.net), m = c.sys.machines[c.id], head = ['', 'Windows IP Configuration', '']; if (all) head.push(row('Host Name', c.id), row('Primary Dns Suffix', m.joined ? D.DOMAIN.dns : ''), '');
     if (!a) return [...head, 'Ethernet adapter Ethernet:', '', row('Media State', 'Media disconnected')].join('\n');
-    return [...head, 'Ethernet adapter Ethernet:', '', ...(all ? [row('DHCP Enabled', a.dhcp ? 'Yes' : 'No')] : []), row(a.auto ? 'Autoconfiguration IPv4 Address' : 'IPv4 Address', a.ip), row('Subnet Mask', a.mask), row('Default Gateway', a.gateway), ...(all ? [...(a.dhcp && !a.auto ? [row('DHCP Server', '10.20.10.5')] : []), row('DNS Servers', a.dns)] : [])].join('\n');
+    return [...head, 'Ethernet adapter Ethernet:', '', ...(all ? [row('DHCP Enabled', a.dhcp ? 'Yes' : 'No')] : []), row(a.auto ? 'Autoconfiguration IPv4 Address' : 'IPv4 Address', a.ip), row('Subnet Mask', a.mask), row('Default Gateway', a.gateway), ...(all ? [...(a.dhcp && !a.auto ? [...(a.time ? [row('Lease Obtained', new Date(a.time).toLocaleString())] : []), row('DHCP Server', '10.20.10.5')] : []), row('DNS Servers', a.dns)] : [])].join('\n');
   }
   /** Try a connection, and let FW-01 log it if it went that way. */
   const visit = (c, ip, service) => { const p = S.connect(c.sys, c.id, ip, c.net, service); c.sys = S.note(c.sys, p); return p; };

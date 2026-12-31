@@ -13,6 +13,7 @@ class RackEngineTests(unittest.TestCase):
     def test_systems(self): self.check('rack_systems_checks.js')
     def test_gateway(self): self.check('rack_gateway_checks.js')
     def test_facilities(self): self.check('rack_facility_checks.js')
+    def test_connection(self): self.check('rack_connection_checks.js')
 
 if __name__ == '__main__':
     unittest.main()

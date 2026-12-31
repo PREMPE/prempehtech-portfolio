@@ -3,7 +3,7 @@ import functools, http.server, pathlib, threading, unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'desktop')
+SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'connection', 'desktop')
 OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
   PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
 
@@ -62,6 +62,11 @@ class RackDesktopTests(unittest.TestCase):
         wifi.get_by_role('treeitem', name='Devices').click(); expect(phone).to_contain_text('Not joined'); phone.click(); wifi.get_by_role('button', name='Check connection…').click(); expect(p.get_by_role('dialog', name='Connection check').get_by_role('status')).to_contain_text('password is wrong')
         self.load(); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); wifi = self.launch('Wireless'); wifi.get_by_role('treeitem', name='Devices').click(); expect(wifi.locator('tbody tr', has_text='Visitor’s phone')).to_contain_text('Not joined')
         p.evaluate('() => { window.PrempehDesktop.reset(); }'); expect(wifi.locator('tbody tr', has_text='Visitor’s phone')).to_contain_text('Online'); wifi.get_by_label('Close', exact=True).click(); expect(self.launch('UPS Monitor')).to_contain_text('no battery backup')
+
+    def test_troubleshooter_reports_and_repairs_an_address(self):
+        p = self.page; self.edit("sys = S.setService(S.release(sys, 'FIN-01'), 'DC-01', 'DHCP', false)"); self.machine('FIN-01'); self.sign_in('.\\localadmin', 'Training-Local1'); tool = self.launch('Connection Troubleshooter'); expect(tool.get_by_role('status')).to_contain_text('ip address'); tool.get_by_role('button', name='Renew the address').click(); expect(tool).to_contain_text('No DHCP server answered.')
+        tool.get_by_role('button', name='Report to IT…').click(); form = p.get_by_role('dialog', name='Report to IT'); form.get_by_label('What is wrong?').fill('The shared folder will not open'); form.get_by_role('button', name='Send').click(); expect(tool.get_by_role('button', name='Reported to IT')).to_be_disabled()
+        self.load(); self.edit("sys = S.setService(sys, 'DC-01', 'DHCP', true)"); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); desk = self.launch('Help Desk'); row = desk.locator('tbody tr', has_text='FIN-01'); expect(row).to_contain_text('The shared folder will not open'); expect(row).to_contain_text('Working now'); row.dblclick(); expect(p.get_by_role('dialog', name='Report 1: FIN-01')).to_contain_text('SALES-01'); p.keyboard.press('Escape'); row.click(); desk.get_by_role('button', name='Close report').click(); expect(desk).to_contain_text('No open reports.')
 
     def test_server_power_and_removal(self):
         p = self.page
