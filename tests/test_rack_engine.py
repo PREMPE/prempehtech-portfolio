@@ -11,6 +11,7 @@ class RackEngineTests(unittest.TestCase):
     def test_command_line(self): self.check('rack_cli_checks.js')
     def test_directory(self): self.check('rack_directory_checks.js')
     def test_systems(self): self.check('rack_systems_checks.js')
+    def test_gateway(self): self.check('rack_gateway_checks.js')
 
 if __name__ == '__main__':
     unittest.main()

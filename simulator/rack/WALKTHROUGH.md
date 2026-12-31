@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `systems.js`, `winshell.js`, `apps.js`, `desktop.js`, `building.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -41,6 +41,27 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 9. **Storage and backup.** On ADMIN, back up the FS-01 files. On FS-01, open Disk Management and fail one disk: the files still open. Fail the second: they are gone. Replace both disks, create the mirror, and restore from ADMIN.
 10. **Cloud.** On ADMIN, open Cloud portal and connect a network. A range that overlaps 10.20.0.0/16 is refused. Create a virtual machine and ping it from HR-03 before and after allowing office traffic. Run the identity sync.
 11. **Monitoring.** On NOC-01, sign in as Administrator and open Monitoring. Start a practice fault, find the cause and fix it.
+
+12. **Firewall rules.** On ADMIN, open FW-01 Firewall. Test a connection from HR-03 to 203.0.113.10 and read each check. Add a rule that denies Secure web from Staff to Outside. It changes nothing at the bottom of the list. Move it to the top and test again.
+13. **Traffic log.** On KIOSK, ping 10.20.10.5. In the log on FW-01, find the rule that dropped it.
+14. **Routes.** In R-01 Router, delete the route to 10.20.20.0/24. Staff still reach the internet and guests do not, because replies have no way back. Put it back with next hop 10.20.0.2.
+15. **Address translation.** Turn it off on R-01, test from HR-03, then turn it on again.
+
+## Router and firewall
+
+`gateway.js` holds the rules, routes, interfaces, address translation and log. `gateway-apps.js` draws the two tools on ADMIN, IT-MGR, NOC-01 and NOC-02. Settings are saved with the other systems, so guided practice and free build share them.
+
+`network().edge` is read and never changed: `{gateway, transit, fibre, online, staff, guest}`. Without it, every lead counts as connected. It may also carry `power: {router, firewall}`. `staff` or `guest` set to false while all three links are up is treated as a block at the rack panel, after the rules.
+
+| Device | Interface | Address | Link |
+| --- | --- | --- | --- |
+| FW-01 | Inside.10 (Staff) | 10.20.10.1/24 | `gateway` |
+| FW-01 | Inside.20 (Guest) | 10.20.20.1/24 | `gateway` |
+| FW-01 | Outside | 10.20.0.2/30 | `transit` |
+| R-01 | LAN | 10.20.0.1/30 | `transit` |
+| R-01 | WAN | 192.0.2.2/30 | `fibre` |
+
+Limits: IPv4 only, no dynamic routing, no inbound port forwarding, and the tools work over the console cable, so the devices can be managed even when a rule or a lead is wrong. The log holds the last 100 connections made by ping, tracert, curl, ssh, the web browser and the connection test. DNS lookups follow the rules but are not logged.
 
 ## Known gaps
 
@@ -81,4 +102,4 @@ In **Build from scratch**, open **Server room → Edge**. Start with SW-01 mount
 4. Block guest internet at FW-01. Verify staff still have access. Restore guest access, simulate an ISP outage and compare the two pings again. Local connectivity should survive.
 5. Restore the ISP. Disconnect the Inside lead and test the local gateway. Reconnect the lead to recover.
 
-These are simulated fixed router and firewall interfaces with per-network outbound controls. There is no real network access, custom routing table or general firewall rule editor.
+The rack panel has an outbound switch for each network. Rules, routes and the traffic log are in FW-01 Firewall and R-01 Router on ADMIN. Nothing has real network access.

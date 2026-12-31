@@ -135,3 +135,4 @@ button.node{width:100%;border:0;background:none;text-align:left;padding:4px 10px
 .menu{max-height:calc(100% - 8px);overflow:auto}
 @media (max-width:760px){.split.narrow .tree{width:auto;height:auto;max-height:38%}.adder{grid-template-columns:1fr 1fr}.page{padding:18px}}
 @media (pointer:coarse){button.node,.toolbar.words button,.practice button,.address input,.address button,.adder button,.problem button,.link{min-height:40px}.notepad textarea,.nano textarea,.address input{font-size:16px}}
+.form .grid .state{white-space:normal}

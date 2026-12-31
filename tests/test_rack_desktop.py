@@ -3,7 +3,7 @@ import functools, http.server, pathlib, threading, unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ('directory', 'linux', 'systems', 'winshell', 'apps', 'desktop')
+SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'desktop')
 OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
   PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
 
@@ -46,6 +46,15 @@ class RackDesktopTests(unittest.TestCase):
     def test_power_loss_on_the_domain_controller_reaches_other_machines(self):
         p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
         p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
+
+    def test_firewall_rule_blocks_and_is_logged(self):
+        p = self.page; self.machine('ADMIN'); self.sign_in('Administrator', 'Training-Lab1'); fw = self.launch('FW-01 Firewall'); expect(fw.locator('tbody tr')).to_have_count(3)
+        def browse():
+            fw.get_by_role('button', name='Test a connection…').click(); box = p.get_by_role('dialog', name='Connection Test'); box.get_by_label('From:').select_option('HR-03'); box.get_by_role('button', name='Test', exact=True).click(); return box
+        box = browse(); expect(box.get_by_role('status')).to_contain_text('Delivered'); expect(box.get_by_role('status')).to_contain_text('192.0.2.2'); box.get_by_role('button', name='Close').last.click()
+        fw.get_by_role('button', name='New rule…').click(); form = p.get_by_role('dialog', name='New Rule'); form.get_by_label('Name:').fill('Block websites'); form.get_by_label('Action:').select_option('deny'); form.get_by_label('Service:').select_option('https'); form.get_by_label('Place above the other rules').check(); form.get_by_role('button', name='OK').click()
+        expect(fw.locator('tbody tr').first).to_contain_text('Block websites'); box = browse(); expect(box.get_by_role('status')).to_contain_text('Block websites'); box.get_by_role('button', name='Close').last.click()
+        fw.get_by_role('treeitem', name='Traffic log').click(); expect(fw.locator('tbody tr').first).to_contain_text('Denied'); self.load(); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); expect(self.launch('FW-01 Firewall').locator('tbody tr').first).to_contain_text('Block websites')
 
     def test_server_power_and_removal(self):
         p = self.page
