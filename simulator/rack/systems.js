@@ -28,8 +28,9 @@
   /** Which network a machine is plugged into. */
   function segment(sys, id, net) {
     const no = reason => ({name: null, reason}); if (!isOn(sys, id, net)) return no(`${id} has no power.`); if (!machine(sys, id).nic.enabled) return no('The network adapter is disabled.');
-    if (!RACK[id]) return {name: 'staff'}; if (!net?.devices) return {name: GUESTS.includes(id) ? 'guest' : 'staff'};
-    const r = E.reach(net, RACK[id], UPLINK); if (!r.ok) return no(r.stop.message);
+    const rackHost = net?.hosts?.[id] ?? RACK[id];
+    if (!rackHost) return {name: 'staff'}; if (!net?.devices) return {name: GUESTS.includes(id) ? 'guest' : 'staff'};
+    const r = E.reach(net, rackHost, UPLINK); if (!r.ok) return no(r.stop.message);
     return {name: Object.keys(NETWORKS).find(n => NETWORKS[n].vlans.includes(r.vlan)) ?? `vlan ${r.vlan}`};
   }
   /** The settings a machine is really using now, or null when its cable or adapter is down. */

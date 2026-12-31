@@ -341,3 +341,34 @@ nav select {
 dialog > button + button {
   margin-left: 6px;
 }
+header a {
+  color: #85ead7;
+  font-size: 14px;
+}
+.wiring {
+  background: #142337;
+  border-radius: 8px;
+  padding: 10px;
+}
+.wiring span {
+  flex: 1 1 180px;
+}
+.patch-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  padding: 12px;
+  background: #070d14;
+  border: 2px ridge #62717d;
+}
+.patch-panel button {
+  white-space: pre-line;
+  font: 13px/1.6 monospace;
+  padding: 7px;
+}
+.patch-panel :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+[data-action="patch"]:enabled {
+  cursor: grab;
+}

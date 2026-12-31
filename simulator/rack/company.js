@@ -2,7 +2,9 @@
 const E = window.PrempehRackEngine,
   C = window.PrempehRackCli;
 const $ = (s) => document.querySelector(s);
-const key = "prempeh.enterprise.1042.v1";
+const key = freeBuild
+  ? "prempeh.enterprise.build.v1"
+  : "prempeh.enterprise.1042.v1";
 const switches = ["sw-01", "sw-02"];
 const hosts = ["staff-a", "staff-b", "guest-a", "guest-b"];
 const rooms = Object.fromEntries(
@@ -11,7 +13,7 @@ const rooms = Object.fromEntries(
 let powerById = {},
   testedState = null;
 let state = E.createState(),
-  stage = "new",
+  stage = freeBuild ? "active" : "new",
   page = "plan",
   selected = "",
   device = "sw-01";
@@ -24,6 +26,7 @@ try {
     state = saved.state;
     stage = saved.stage;
     powerById = saved.powerById ?? {};
+    runs = saved.runs ?? {};
     page =
       saved.stage === "new" ||
       ![...Object.keys(rooms), "plan", "rack", "terminal"].includes(saved.page)
@@ -31,11 +34,12 @@ try {
         : saved.page;
   }
 } catch {}
+if (freeBuild) setupBuild();
 function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ state, stage, page, powerById }),
+      JSON.stringify({ state, stage, page, powerById, runs }),
     );
   } catch {
     message(
@@ -50,11 +54,13 @@ function btn(label, action, value = "", cls = "") {
   const b = document.createElement("button");
   b.textContent = label;
   b.dataset.action = action;
+  if (action === "patch") b.draggable = true;
   b.dataset.value = value;
   b.className = cls;
   return b;
 }
 function goals() {
+  if (freeBuild) return constructionStatus();
   const result = E.check(onlineNetwork());
   const tested = stage === "closed" || testedState === state;
   if (!tested)
@@ -159,7 +165,8 @@ function render() {
               hr: "Test both networks and confirm that guest traffic cannot reach staff PCs.",
             }[page];
     if (!p.textContent) p.textContent = "Select a workstation to inspect it.";
-    view.append(p);
+    if (freeBuild) roomOutlets(view);
+    else view.append(p);
     if (page === "noc") {
       const links = document.createElement("p");
       links.textContent = state.cables.length
@@ -205,11 +212,12 @@ function rack(panel) {
   const model = E.MODELS["switch-24"];
   const hint = document.createElement("p");
   hint.textContent = selected
-    ? "Selected " +
+    ? (leadAt(selected) ? "Move plug from " : "Selected ") +
       selected +
       " • Choose another port to connect or tap again to cancel."
-    : "Mount both switches. Tap two ports to patch a cable. Scroll the rack to see all ports. Blue sockets are occupied. Green light means link up.";
+    : "Tap two ports to connect them, or drag between ports. Start on a used port to move its plug. Green means link up.";
   panel.append(hint);
+  if (freeBuild) powerStrip(panel);
   const box = document.createElement("div");
   box.className = "scroll";
   const rails = document.createElement("div");
@@ -261,22 +269,28 @@ function rack(panel) {
   const bar = document.createElement("div");
   bar.className = "bar";
   panel.append(bar);
-  for (const h of hosts)
-    bar.append(
-      btn(
-        state.devices[h].name,
-        "patch",
-        h + "/1",
-        selected === h + "/1" ? "primary" : "",
-      ),
-    );
+  if (freeBuild) patchPanel(bar);
+  else
+    for (const h of hosts)
+      bar.append(
+        btn(
+          state.devices[h].name,
+          "patch",
+          h + "/1",
+          selected === h + "/1" ? "primary" : "",
+        ),
+      );
   for (const c of state.cables)
     panel.append(btn("Unplug " + c.a + " ↔ " + c.b, "unplug", c.a));
   const controls = document.createElement("div");
+  if (freeBuild)
+    for (const id of switches)
+      if (state.devices[id].unit)
+        controls.append(btn("Remove " + id, "remove", id));
   controls.className = "bar";
   panel.append(controls);
   for (const id of switches)
-    if (state.devices[id].unit)
+    if (state.devices[id].unit && !freeBuild)
       controls.append(
         btn("Remove " + id, "remove", id),
         btn(
@@ -348,13 +362,20 @@ document.addEventListener("click", (e) => {
   )
     return;
   if (b.id === "reset") {
-    if (confirm("Clear this ticket and all switch settings?")) {
+    if (
+      confirm(
+        "Clear this workspace’s wiring and switch settings? Computer data will remain.",
+      )
+    ) {
       localStorage.removeItem(key);
       location.reload();
     }
     return;
   }
-  const { action, value } = b.dataset;
+  b.closest("dialog")?.close();
+  dispatchAction(b.dataset.action, b.dataset.value);
+});
+function dispatchAction(action, value) {
   if (action === "submit") return;
   message("");
   try {
@@ -362,7 +383,7 @@ document.addEventListener("click", (e) => {
       openMachine(value);
       return;
     }
-    b.closest("dialog")?.close();
+
     if (action === "machine-power" && stage !== "closed") {
       powerById[value] = powerById[value] === false;
       testedState = null;
@@ -370,7 +391,10 @@ document.addEventListener("click", (e) => {
       openMachine(value);
       return;
     }
-    if (action === "go" && (rooms[value] || value === "plan")) page = value;
+    if (freeBuild && ["run", "desk", "pdu"].includes(action))
+      wire(action, value);
+    else if (action === "go" && (rooms[value] || value === "plan"))
+      page = value;
     else if (action === "accept") {
       stage = "active";
       page = "room";
@@ -383,19 +407,21 @@ document.addEventListener("click", (e) => {
       return;
     } else if (action === "go") page = value;
     else if (action === "switch-power") {
+      if (freeBuild && !state.devices[value].plugged)
+        throw Error("Connect this switch to the PDU first.");
       state = E.setPower(state, value, !state.devices[value].power);
       delete sessions[value];
     } else if (action === "mount") {
       const [id, u] = value.split(":");
       state = E.mount(state, id, Number(u));
-    } else if (action === "remove") state = E.unmount(state, value);
-    else if (action === "unplug") state = E.disconnect(state, value);
+    } else if (action === "remove") {
+      if (state.devices[value].plugged) throw Error("Disconnect power first.");
+      state = E.unmount(state, value);
+    } else if (action === "unplug") state = E.disconnect(state, value);
     else if (action === "device") device = value;
     else if (action === "patch") {
       if (selected && selected !== value) {
-        if (![selected, value].some((k) => state.ports[k]))
-          throw Error("Connect each PC to a switch port.");
-        state = E.connect(state, selected, value);
+        patch(selected, value);
       } else if (!selected) {
         selected = value;
         render();
@@ -404,7 +430,11 @@ document.addEventListener("click", (e) => {
     } else if (action === "test") {
       const result = E.check(onlineNetwork());
       testedState = state;
-      if (result.solved) {
+      if (freeBuild) {
+        message(
+          result.goals.map((g) => (g.done ? "✓ " : "✗ ") + g.title).join(" • "),
+        );
+      } else if (result.solved) {
         stage = "closed";
         message(
           "Both networks passed. Staff and guest traffic are isolated. Ticket closed.",
@@ -424,7 +454,7 @@ document.addEventListener("click", (e) => {
   }
   selected = "";
   render();
-});
+}
 render();
 
 // Draw in faceplate millimetres so plugs stay aligned at every zoom level.

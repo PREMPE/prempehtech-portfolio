@@ -9,7 +9,8 @@ const building = {
     machines: [
       ["ADMIN", 15, 48, "Administration workstation"],
       ["DC-01", 73, 30, "Domain controller", "domain-controller"],
-      ["FS-01", 73, 58, "File server", "server"],
+      ["VMH-01", 73, 51, "Virtualization host", "server"],
+      ["FS-01", 73, 73, "File server", "server"],
     ],
   },
   noc: {
@@ -57,8 +58,9 @@ function floorPlan(view) {
     map.append(door);
   }
   const hint = document.createElement("p");
-  hint.textContent =
-    "Select a room to explore its equipment. Start ticket #1042 in the IT manager’s office.";
+  hint.textContent = freeBuild
+    ? "Select a room to install cabling, or open the server room to mount equipment."
+    : "Select a room to explore its equipment. Start ticket #1042 in the IT manager’s office.";
   view.append(map, hint);
 }
 const hostIds = {
@@ -71,6 +73,15 @@ function network() {
   const snapshot = structuredClone(state);
   for (const [id, host] of Object.entries(hostIds))
     snapshot.devices[host].power = powerById[id] !== false;
+  snapshot.machines = { ...powerById };
+  if (freeBuild) {
+    snapshot.hosts = { ...hostIds };
+    snapshot.cables = snapshot.cables.filter((c) =>
+      [c.a, c.b].every(
+        (port) => state.ports[port] || runs[port.split("/")[0]]?.connected,
+      ),
+    );
+  }
   return snapshot;
 }
 // Keep physical cables in the rack even when a powered-down PC cannot forward traffic.
@@ -81,6 +92,15 @@ function onlineNetwork() {
       (port) => snapshot.devices[port.split("/")[0]].power !== false,
     ),
   );
+  snapshot.machines = { ...powerById };
+  if (freeBuild) {
+    snapshot.hosts = { ...hostIds };
+    snapshot.cables = snapshot.cables.filter((c) =>
+      [c.a, c.b].every(
+        (port) => state.ports[port] || runs[port.split("/")[0]]?.connected,
+      ),
+    );
+  }
   return snapshot;
 }
 function openMachine(id) {
@@ -105,37 +125,28 @@ function openMachine(id) {
   dialog.append(root);
   document.body.append(dialog);
   dialog.showModal();
-  if (window.PrempehDesktop?.open) {
-    window.PrempehDesktop.open({
-      root,
-      device: { id, role, room: page, host, power },
-      network,
-      power,
-      onClose,
+  const tasks = [];
+  function shortcut(label, action, value = "") {
+    tasks.push({
+      label,
+      run() {
+        onClose();
+        dispatchAction(action, value);
+      },
     });
-    return;
   }
-  const title = document.createElement("h2");
-  title.textContent = id + " · " + description;
-  const info = document.createElement("p");
-  info.textContent = "The simulated desktop is pending integration.";
-  root.append(title);
-  if (host) {
-    const line = document.createElement("p");
-    line.textContent =
-      state.devices[host].name +
-      " · " +
-      (E.linkUp(onlineNetwork(), host + "/1") ? "Link up" : "Link down");
-    root.append(line);
-  }
-  if (!power) {
-    root.append("Powered off");
-    return;
-  }
-  root.append(info);
-  if (id === "ADMIN") root.append(btn("Switch console", "go", "terminal"));
+  if (id === "ADMIN" && stage === "active")
+    shortcut("Switch console", "go", "terminal");
   if (id === "IT-MGR" && stage === "new")
-    root.append(btn("Accept ticket #1042", "accept"));
+    shortcut("Accept ticket #1042", "accept");
   if (page === "hr" && stage === "active")
-    root.append(btn("Verify connectivity", "test"));
+    shortcut("Verify connectivity", "test");
+  window.PrempehDesktop.open({
+    root,
+    device: { id, role, room: page, host, power },
+    network,
+    power,
+    tasks,
+    onClose,
+  });
 }

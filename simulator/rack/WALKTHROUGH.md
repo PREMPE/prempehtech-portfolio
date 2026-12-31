@@ -51,3 +51,16 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 - Files hold plain text. Linux has a fixed set of commands, listed by `help`.
 - VMH-01 is managed from ADMIN and IT-MGR. It can be opened directly once the building has a place for it.
 - Practice faults and their checks run in the browser, so they are for learning only. Do not use them for ranked play or prizes.
+
+## Build from scratch
+
+Select **Build from scratch** on the headquarters map, or open `/simulator/rack/?build`. The guided ticket and free build have independent wiring, switch settings and power states. Computer accounts and services are shared. Restart resets the current physical workspace only.
+
+1. In Human resources, run Cat6 for HR-01, then connect the PC to its wall outlet. Note its PP number.
+2. In the server room, repeat for DC-01. Open the bench rack, mount SW-01, connect it to the PDU with Supply, then power it on.
+3. Select the DC-01 panel jack and an empty switch port. Repeat for HR-01. The panel uses fixed room labels. Each jack becomes available after installing its run.
+4. Drag a connected switch plug to another free port, or select the two sockets in order. The opposite end stays fixed. An occupied destination preserves the existing cable.
+5. Verify both links. Unplug HR-01 at its desk and try an uncached domain sign-in. Reconnect, reopen the computer and try again. Previously cached sign-ins may still work offline.
+6. Add SW-02 and an uplink. Use the console to configure VLANs. Network operations shows physical link status. An active link alone does not prove VLAN reachability.
+
+The current site has two mountable switches, a fixed upstream connection at SW-01 and fourteen fixed machine locations. Cable runs model connectivity, not path length or conduit geometry.

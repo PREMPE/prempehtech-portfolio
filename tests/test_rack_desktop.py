@@ -47,4 +47,47 @@ class RackDesktopTests(unittest.TestCase):
         p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
         p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
 
+    def test_build_patch_move_and_restore_domain(self):
+        p = self.page
+        p.goto(p.url + '?build')
+        def button(name):
+            return p.get_by_role('button', name=name, exact=True).first
+        def click(name):
+            button(name).click()
+        def room(value):
+            p.select_option('nav select', value=value)
+        def install(machine):
+            row = p.locator('.wiring').filter(has_text=machine)
+            row.get_by_text('Run Cat6').click()
+            row.get_by_text('Connect PC').click()
+        click('Human resources')
+        install('HR-01')
+        room('room')
+        install('DC-01')
+        for action in ['Rack', 'Mount SW-01', 'Supply sw-01', 'Power on sw-01']:
+            click(action)
+        for machine, port in [('DC-01', 1), ('HR-01', 2)]:
+            p.locator('.patch-panel button').filter(has_text=machine).click()
+            click(f'sw-01/{port}')
+        button('sw-01/2').drag_to(button('sw-01/3'))
+        click('sw-01/3')
+        click('sw-01/1')
+        expect(p.locator('#notice')).to_contain_text('occupied')
+        p.reload()
+        expect(p.locator('#tasks')).to_contain_text('2 live machine links')
+        expect(p.locator('.patch-panel')).to_contain_text('sw-01/3')
+        click('Power off sw-01')
+        expect(p.locator('#tasks')).to_contain_text('0 live machine links')
+        click('Power on sw-01')
+        room('hr')
+        click('Unplug PC')
+        click('HR-01')
+        self.sign_in('mokafor', 'Welcome-Lab1')
+        expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
+        click('← Human resources')
+        click('Connect PC')
+        click('HR-01')
+        self.sign_in('mokafor', 'Welcome-Lab1')
+        expect(p.get_by_label('Start', exact=True)).to_be_visible()
+
 if __name__ == '__main__': unittest.main()
