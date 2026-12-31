@@ -126,4 +126,48 @@ class RackDesktopTests(unittest.TestCase):
         self.sign_in('mokafor', 'Welcome-Lab1')
         expect(p.get_by_label('Start', exact=True)).to_be_visible()
 
+    def test_edge_wiring_and_recovery(self):
+        self.page.set_viewport_size({"width": 375, "height": 812})
+        p = self.page
+        p.goto(p.url + '?build')
+        def hit(name):
+            p.get_by_role('button', name=name, exact=True).first.click()
+        def status():
+            return p.evaluate('network().edge')
+        for action in ['Server room', 'Rack', 'Mount SW-01', 'Supply sw-01', 'Power on sw-01', '← Room', 'Edge']:
+            hit(action)
+        for device in ['router', 'firewall']:
+            for action in ['Mount ', 'Connect power ', 'Start ']:
+                hit(action + device)
+        hit('LAN')
+        hit('Outside')
+        expect(p.locator('.edge [role=status]')).to_contain_text('Incompatible')
+        for action in ['ISP fibre', 'WAN', 'Cat6', 'LAN', 'Outside', 'Inside', 'Uplink']:
+            hit(action)
+        self.assertTrue(status()['online'])
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 375)
+        hit('Block guest internet')
+        p.reload()
+        self.assertTrue(status()['staff'])
+        self.assertFalse(status()['guest'])
+        hit('Simulate outage')
+        self.assertFalse(status()['online'])
+        self.assertTrue(status()['gateway'])
+        hit('Restore ISP')
+        hit('Unplug LAN')
+        self.assertFalse(status()['transit'])
+        hit('Unplug Inside')
+        self.assertFalse(status()['gateway'])
+        hit('Unplug ISP fibre')
+        self.assertFalse(status()['fibre'])
+
+    def test_damaged_cabinet_does_not_block_entry(self):
+        p = self.page
+        p.goto(p.url + '?build')
+        for broken in [{}, {'feeds': {'A': True, 'B': True}, 'units': {'DC-01': None}}]:
+            p.evaluate('bad => localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key)), cabinet:bad}))', broken)
+            p.reload()
+            expect(p.locator('#notice')).to_contain_text('damaged')
+            expect(p.locator('.floor button')).to_have_count(6)
+
 if __name__ == '__main__': unittest.main()

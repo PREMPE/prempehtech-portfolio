@@ -86,3 +86,25 @@ test('a building that wires every machine: an unplugged server cannot hand out a
   const {sys, dir} = fresh(); let s = net; s = structuredClone(s); s.devices['dc-01'] = {name: 'DC-01', model: 'host'}; s.hosts = {...S.RACK, 'DC-01': 'dc-01'}; assert.equal(S.renew(sys, 'HR-01', s).ok, false); assert.equal(S.monitor(sys, dir, s).find(c => c.id === 'DC-01-up').state, 'Critical');
   const joined = {...E.setPort(E.connect(s, 'dc-01/1', 'sw-01/5'), 'sw-01/5', {accessVlan: 10}), hosts: s.hosts}; assert.ok(S.renew(sys, 'HR-01', joined).ok); assert.ok(S.domainUp(sys, 'HR-01', joined));
 });
+
+test('ISP outage preserves the local network and firewall gateway', () => {
+  const {sys} = fresh();
+  const offline = {...net, edge: {gateway: true, staff: false, guest: false}};
+  assert.ok(ping(sys, 'HR-01', '10.20.10.5', offline));
+  assert.ok(ping(sys, 'HR-01', '10.20.10.1', offline));
+  assert.ok(!ping(sys, 'HR-01', '203.0.113.10', offline));
+  assert.ok(!S.lookup(sys, 'HR-01', 'www.example.com', offline).ok);
+  assert.ok(S.domainUp(sys, 'HR-01', offline));
+  offline.edge.gateway = false;
+  assert.ok(!ping(sys, 'HR-01', '10.20.10.1', offline));
+  assert.ok(!S.renew(sys, 'KIOSK', offline).ok);
+});
+
+test('egress rules distinguish guest from staff', () => {
+  const {sys} = fresh();
+  for (const staff of [true, false]) {
+    const filtered = {...net, edge: {gateway: true, staff, guest: !staff}};
+    assert.equal(ping(sys, 'HR-01', '203.0.113.10', filtered), staff);
+    assert.equal(ping(sys, 'KIOSK', '203.0.113.10', filtered), !staff);
+  }
+});

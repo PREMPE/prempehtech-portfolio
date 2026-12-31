@@ -46,8 +46,9 @@
     if (ip === here.ip || ip.startsWith('127.')) return {ok: true, hops: [ip], owner: id}; const quiet = no('timeout', 'Request timed out.'), lost = no('unreachable', `Reply from ${here.ip}: Destination host unreachable.`);
     const router = NETWORKS[here.segment], inside = sameNet(here.ip, ip, here.mask);
     const owner = ownerOf(sys, ip, net), there = owner && address(sys, owner, net);
-    if (inside) { if (router?.gateway === ip) return {ok: true, hops: [ip]}; return there?.segment === here.segment && sameNet(there.ip, here.ip, there.mask) ? {ok: true, hops: [ip], owner} : lost; }
+    if (inside) { if (router?.gateway === ip) return net?.edge?.gateway === false ? lost : {ok: true, hops: [ip]}; return there?.segment === here.segment && sameNet(there.ip, here.ip, there.mask) ? {ok: true, hops: [ip], owner} : lost; }
     if (!here.gateway) return no('no-route', 'PING: transmit failed. General failure.'); if (!router || here.gateway !== router.gateway || !sameNet(here.ip, router.base, MASK)) return lost;
+    if (net?.edge && !net.edge[here.segment]) return quiet;
     if (Object.values(OUTSIDE).includes(ip)) return {ok: true, hops: [here.gateway, ip]};
     const cloud = sys.cloud.instances.find(i => i.ip === ip); if (cloud) return here.segment === 'staff' && cloudReachable(sys, cloud) ? {ok: true, hops: [here.gateway, sys.cloud.sites[cloud.site].range.split('/')[0].replace(/0$/, '1'), ip], cloud: cloud.name} : quiet;
     if (Object.values(NETWORKS).some(n => n.gateway === ip)) return {ok: true, hops: [ip]};
@@ -60,6 +61,7 @@
   function lookup(sys, id, name, net) {
     const no = (code, message, server = '') => ({ok: false, code, message, server}), here = address(sys, id, net); if (!here) return no('no-link', 'The network is not connected.'); if (!here.dns) return no('no-server', 'No DNS server is set.');
     const full = low(name).replace(/\.$/, ''), local = !full.includes('.') || full === D.DOMAIN.dns || full.endsWith(SUFFIX), missing = no('nxdomain', `Non-existent domain`, here.dns);
+    if (!local && net?.edge?.[here.segment] === false) return no('timeout', 'DNS request timed out.', here.dns);
     if (here.dns === NETWORKS.guest.gateway) { if (!connect(sys, id, here.dns, net).ok) return no('timeout', 'DNS request timed out.', here.dns); return !local && OUTSIDE[full] ? {ok: true, ip: OUTSIDE[full], name: full, server: here.dns, chain: []} : missing; }
     const path = connect(sys, id, here.dns, net); if (!path.ok || path.owner !== 'DC-01' || !sys.machines['DC-01'].services.DNS) return no('timeout', 'DNS request timed out.', here.dns);
     if (!local) { if (!sys.dns.forwarder) return missing; return OUTSIDE[full] ? {ok: true, ip: OUTSIDE[full], name: full, server: here.dns, chain: []} : missing; }
@@ -99,6 +101,7 @@
   function renew(sys, id, net) {
     const m = machine(sys, id), at = segment(sys, id, net), no = (code, message, state = sys) => ({ok: false, code, message, sys: state}); if (!m.nic.dhcp) return no('static', 'The operation failed as no adapter is in the state permissible for this operation.'); if (!at.name) return no('no-link', `No operation can be performed while the network cable is unplugged. ${at.reason}`);
     const none = no('no-server', 'An error occurred while renewing interface Ethernet: unable to contact your DHCP server. Request has timed out.', release(sys, id)), index = sys.dhcp.scopes.findIndex(s => s.network === at.name), scope = sys.dhcp.scopes[index];
+    if (at.name === 'guest' && net?.edge?.gateway === false) return none;
     if (segment(sys, 'DC-01', net).name !== 'staff' || !sys.machines['DC-01'].services.DHCP || !scope?.active) return none; // The server must be on the network too.
     const used = new Set([...Object.entries(scope.leases), ...Object.entries(scope.reservations)].filter(([k]) => k !== id).map(([, ip]) => ip).concat(Object.values(sys.machines).filter(x => !x.nic.dhcp).map(x => x.nic.ip)));
     let ip = scope.reservations[id] ?? scope.leases[id] ?? null; if (!scope.reservations[id] && ip && (num(ip) < num(scope.start) || num(ip) > num(scope.end) || used.has(ip))) ip = null; for (let n = num(scope.start); !ip && n <= num(scope.end); n++) if (!used.has(dotted(n))) ip = dotted(n); if (!ip) return none;
@@ -187,13 +190,13 @@
   const SOURCES = Object.freeze({files: 'FS-01 files', linux: 'LNX-01 virtual machine'});
   function runBackup(sys, source, place, net, now = Date.now()) {
     if (!Object.hasOwn(SOURCES, source)) fail('bad-source', 'Choose what to back up.'); if (!isOn(sys, 'VMH-01', net)) fail('no-host', 'The backup server VMH-01 has no power.'); const log = (ok, message) => ({ok, message, sys: edit(sys, s => { s.backup.log.unshift({time: now, source, place, ok, message}); s.backup.log = s.backup.log.slice(0, 20); })});
-    if (source === 'files' && (!isOn(sys, 'FS-01', net) || !address(sys, 'FS-01', net))) return log(false, 'FS-01 did not respond.'); if (source === 'files' && !volumeOk(sys, now)) return log(false, 'Volume D: on FS-01 is offline.'); if (place === 'cloud' && !Object.values(sys.cloud.sites).some(c => c.connected)) return log(false, 'No cloud connection is up, so the vault cannot be reached.');
+    if (source === 'files' && (!isOn(sys, 'FS-01', net) || !address(sys, 'FS-01', net))) return log(false, 'FS-01 did not respond.'); if (source === 'files' && !volumeOk(sys, now)) return log(false, 'Volume D: on FS-01 is offline.'); if (place === 'cloud' && (net?.edge?.staff === false || !Object.values(sys.cloud.sites).some(c => c.connected))) return log(false, 'No cloud connection is up, so the vault cannot be reached.');
     const r = log(true, 'Completed'); return {...r, sys: edit(r.sys, s => { s.backup.points.unshift({id: `b${s.backup.next++}`, time: now, source, place, data: copy(source === 'files' ? {nodes: s.files.nodes, shares: s.files.shares} : s.linux['LNX-01'])}); const same = s.backup.points.filter(p => p.source === source); s.backup.points = s.backup.points.filter(p => p.source !== source || same.indexOf(p) < 4); })};
   }
   const pointAt = (sys, id) => sys.backup.points.find(p => p.id === id) ?? fail('no-point', 'This restore point no longer exists.');
   /** Restore everything in a point, or a single file. A restored file goes back to its folder, or to the volume root if that folder is gone. */
   function restore(sys, id, only, net, now = Date.now()) {
-    const p = pointAt(sys, id); if (p.place === 'cloud' && !Object.values(sys.cloud.sites).some(c => c.connected)) fail('no-cloud', 'No cloud connection is up, so this restore point cannot be read.'); if (p.source === 'linux') { if (vmOf(sys, 'LNX-01').running) fail('running', 'Turn off LNX-01 before restoring it.'); return edit(sys, s => { s.linux['LNX-01'] = L.reboot(copy(p.data)); }); }
+    const p = pointAt(sys, id); if (p.place === 'cloud' && (net?.edge?.staff === false || !Object.values(sys.cloud.sites).some(c => c.connected))) fail('no-cloud', 'No cloud connection is up, so this restore point cannot be read.'); if (p.source === 'linux') { if (vmOf(sys, 'LNX-01').running) fail('running', 'Turn off LNX-01 before restoring it.'); return edit(sys, s => { s.linux['LNX-01'] = L.reboot(copy(p.data)); }); }
     if (!isOn(sys, 'FS-01', net)) fail('no-host', 'FS-01 has no power.'); if (!volumeOk(sys, now)) fail('offline', 'Volume D: is offline. Replace the disks and create the volume first.');
     if (!only) return edit(sys, s => { s.files.nodes = copy(p.data.nodes); s.files.shares = copy(p.data.shares); s.files.next = sys.files.next; });
     const f = p.data.nodes[only] ?? fail('not-found', 'That file is not in this restore point.'); return edit(sys, s => { const back = copy(f); if (back.parent && !s.files.nodes[back.parent]) back.parent = s.files.root; if (Object.values(s.files.nodes).some(n => n.id !== only && n.parent === back.parent && low(n.name) === low(back.name))) back.name = back.name.replace(/(\.[^.]*)?$/, ' (restored)$1'); s.files.nodes[only] = back; });
@@ -210,18 +213,24 @@
   function addInstance(sys, id, name) { const c = site(sys, id), n = low(name); if (!c.range) fail('no-network', 'Create the network connection first.'); if (!/^[a-z][a-z0-9-]{1,20}$/.test(n)) fail('bad-name', 'Use 2 to 21 letters, numbers and hyphens, starting with a letter.'); if (sys.cloud.instances.some(i => i.name === n)) fail('name-taken', `${n} already exists.`); if (sys.cloud.instances.length >= 6) fail('quota', 'The quota for this training subscription is 6 virtual machines.'); return edit(sys, s => { s.cloud.instances.push({name: n, site: id, ip: dotted(range(c.range)[0] + 10 + s.cloud.next++), running: true, allowOffice: false}); }); }
   const setInstance = (sys, name, change) => edit(sys, s => { const i = s.cloud.instances.find(x => x.name === name) ?? fail('not-found', 'That virtual machine no longer exists.'); for (const k of ['running', 'allowOffice']) if (k in change) i[k] = Boolean(change[k]); }), removeInstance = (sys, name) => edit(sys, s => { s.cloud.instances = s.cloud.instances.filter(i => i.name !== name); });
   const cloudReachable = (sys, i) => i.running && i.allowOffice && sys.cloud.sites[i.site].connected;
-  function syncIdentity(sys, dir, net, now = Date.now()) { if (!isOn(sys, 'DC-01', net) || !sys.machines['DC-01'].services['Active Directory']) fail('no-domain', 'The sync could not read the directory, because DC-01 is not available.'); return edit(sys, s => { s.cloud.identity = {time: now, users: D.list(dir).filter(o => o.type === 'user' && !o.builtin).map(u => ({id: u.id, name: u.name, sign: `${u.logon}@prempehtech.example`, enabled: u.enabled}))}; }); }
+  function syncIdentity(sys, dir, net, now = Date.now()) { if (net?.edge?.staff === false) fail("no-cloud", "The office internet connection is unavailable."); if (!isOn(sys, 'DC-01', net) || !sys.machines['DC-01'].services['Active Directory']) fail('no-domain', 'The sync could not read the directory, because DC-01 is not available.'); return edit(sys, s => { s.cloud.identity = {time: now, users: D.list(dir).filter(o => o.type === 'user' && !o.builtin).map(u => ({id: u.id, name: u.name, sign: `${u.logon}@prempehtech.example`, enabled: u.enabled}))}; }); }
 
   /* ---------- monitoring ---------- */
   function monitor(sys, dir, net, now = Date.now()) {
     const out = [], put = (id, system, check, state, detail) => out.push({id, system, check, state, detail, acknowledged: state !== 'OK' && sys.acks[id] === state}), servers = ['DC-01', 'FS-01', 'VMH-01'];
+    if (net?.edge) {
+      for (const [key, name] of [['fibre', 'ISP fibre'], ['transit', 'Router to firewall'], ['gateway', 'Firewall to core']]) {
+        const up = net.edge[key];
+        put('edge-' + key, name, 'Uplink', up ? 'OK' : 'Critical', up ? 'Connected' : 'Check power and patch leads');
+      }
+    }
     for (const id of servers) { const on = isOn(sys, id, net), up = on && address(sys, id, net); put(`${id}-up`, id, 'Host', up ? 'OK' : 'Critical', up ? `Responding at ${up.ip}` : on ? 'Powered on but not on the network' : 'No power'); if (on) for (const [name, ok] of Object.entries(sys.machines[id].services)) put(`${id}-${name}`, id, `${name} service`, ok ? 'OK' : 'Critical', ok ? 'Running' : 'Stopped'); }
     for (const v of sys.vms) put(`${v.name}-vm`, v.name, 'Virtual machine', isOn(sys, v.name, net) ? 'OK' : v.name === 'LNX-01' ? 'Critical' : 'Warning', isOn(sys, v.name, net) ? 'Running' : 'Off');
     const page = isOn(sys, 'LNX-01', net) && L.page(sys.linux['LNX-01']) !== null; put('web', 'LNX-01', 'Intranet website', page ? 'OK' : 'Critical', page ? 'HTTP 200' : 'No answer on port 80'); const used = isOn(sys, 'LNX-01', net) ? L.diskUsed(sys.linux['LNX-01']) : null; if (used !== null) put('linux-disk', 'LNX-01', 'Disk space', used >= 95 ? 'Critical' : used >= 85 ? 'Warning' : 'OK', `/ is ${used}% full`);
     const st = storageStatus(sys, now).state; put('storage', 'FS-01', 'Mirror on volume D:', {Healthy: 'OK', Failed: 'Critical'}[st] ?? 'Warning', st); for (const s of sys.dhcp.scopes) { const total = num(s.end) - num(s.start) + 1, left = total - Object.keys(s.leases).length; put(`dhcp-${s.network}`, 'DC-01', `DHCP scope ${s.name}`, !s.active ? 'Warning' : left < 1 ? 'Critical' : 'OK', s.active ? `${left} of ${total} addresses free` : 'Not active'); }
     for (const [k, name] of Object.entries(SOURCES)) { const p = sys.backup.points.find(x => x.source === k), old = p && now - p.time > 864e5; put(`backup-${k}`, 'VMH-01', `Backup of ${name}`, !p ? 'Critical' : old ? 'Warning' : 'OK', !p ? 'No restore point exists' : old ? 'Older than 24 hours' : 'Recent restore point'); }
     const locked = D.list(dir).filter(o => o.type === 'user' && o.locked); put('locked', 'DC-01', 'Locked accounts', locked.length ? 'Warning' : 'OK', locked.length ? locked.map(u => u.logon).join(', ') : 'None'); for (const id of Object.keys(net?.hosts ?? RACK)) if (!servers.includes(id) && isOn(sys, id, net)) { const at = segment(sys, id, net), a = address(sys, id, net); put(`${id}-net`, id, 'Network', !a || a.auto ? 'Warning' : 'OK', !a ? at.reason : a.auto ? 'No address from DHCP' : `${a.ip} on the ${at.name} network`); }
-    for (const [id, c] of Object.entries(sys.cloud.sites)) if (c.range) put(`cloud-${id}`, c.name, 'Site-to-site connection', c.connected ? 'OK' : 'Critical', c.status); return out;
+    for (const [id, c] of Object.entries(sys.cloud.sites)) if (c.range) put(`cloud-${id}`, c.name, 'Site-to-site connection', c.connected && net?.edge?.staff !== false ? 'OK' : 'Critical', net?.edge?.staff === false ? 'Office uplink unavailable' : c.status); return out;
   }
   const acknowledge = (sys, id, state) => edit(sys, s => { s.acks[id] = state; });
 

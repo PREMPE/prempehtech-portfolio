@@ -446,3 +446,71 @@ header a {
     grid-template-columns: 100%;
   }
 }
+.edge {
+  margin: 18px 0;
+  background: #101e30;
+  border: 1px solid #334b60;
+  border-radius: 14px;
+  padding: 18px;
+}
+.edge h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+.route,
+.appliances {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.route span {
+  background: #09131c;
+  color: #ffc37d;
+  font: 600 13px/1.5 monospace;
+  padding: 10px;
+  border-radius: 6px;
+}
+.edge .lit {
+  color: #76f6c9;
+}
+.appliances {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.appliance {
+  padding: 15px;
+  background:
+    linear-gradient(#09142399, #08111ee6),
+    url(metal.webp) center/cover;
+  border: 2px ridge #506170;
+  border-radius: 8px;
+}
+.edge button {
+  padding: 10px;
+  font-size: 13px;
+  margin: 2px;
+}
+.edge :disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.edge .jack {
+  border: 3px ridge #a2b4c1;
+  background: #050911;
+  border-bottom-color: #ffba65;
+}
+.edge .jack.primary {
+  outline: 3px solid #72f9d4;
+  color: white;
+}
+.edge .jack.lit {
+  border-bottom-color: #72f9d4;
+}
+@media (max-width: 580px) {
+  .appliances,
+  .route {
+    grid-template-columns: 1fr;
+  }
+  .edge {
+    padding: 12px;
+  }
+}

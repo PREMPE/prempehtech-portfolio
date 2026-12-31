@@ -39,12 +39,13 @@ try {
 if (freeBuild) {
   initCabinet(restored);
   setupBuild();
+  initEdge(restored);
 }
 function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ state, stage, page, powerById, runs, cabinet }),
+      JSON.stringify({ state, stage, page, powerById, runs, cabinet, edge }),
     );
   } catch {
     message(
@@ -154,7 +155,10 @@ function render() {
         }
       }
       scene.append(mini);
-      if (freeBuild) spot("Servers", 73, 45, "cabinet");
+      if (freeBuild) {
+        spot("Servers", 73, 45, "cabinet");
+        spot("Edge", 59, 65, "edge");
+      }
       spot("Rack", 41, 55, "go", "rack");
       spot("Console", 16, 79, "go", "terminal");
     }
@@ -172,7 +176,11 @@ function render() {
             }[page];
     if (!p.textContent) p.textContent = "Select a workstation to inspect it.";
     if (freeBuild) {
-      if (page === "room") serverCabinet(view);
+      if (page === "room") {
+        edgePanel(view);
+        serverCabinet(view);
+      }
+      if (page === "noc") edgePanel(view, true);
       roomOutlets(view);
     } else view.append(p);
     if (page === "noc") {
@@ -387,6 +395,17 @@ function dispatchAction(action, value) {
   if (action === "submit") return;
   message("");
   try {
+    if (freeBuild && action === "edge") {
+      $(".edge").scrollIntoView({ block: "start" });
+      return;
+    }
+    if (freeBuild && action.startsWith("edge-")) {
+      edgeAction(action.slice(5), value);
+      render();
+      return;
+    }
+    plug = null;
+    patchNote = "";
     if (action === "cabinet") {
       $(".cabinet").scrollIntoView({ block: "start" });
       return;
@@ -435,6 +454,8 @@ function dispatchAction(action, value) {
       const [id, u] = value.split(":");
       state = E.mount(state, id, Number(u));
     } else if (action === "remove") {
+      if (freeBuild && value === "sw-01" && edgeLead(5))
+        throw Error("Unplug the firewall uplink first.");
       if (state.devices[value].plugged) throw Error("Disconnect power first.");
       state = E.unmount(state, value);
     } else if (action === "unplug") state = E.disconnect(state, value);

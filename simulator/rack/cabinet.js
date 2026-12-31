@@ -10,7 +10,35 @@ function initCabinet(saved) {
     serverIds.forEach(
       (id, i) => (cabinet.units[id] = { base: 1 + i * 2, A: true, B: true }),
     );
-  } else if (saved?.cabinet) cabinet = saved.cabinet;
+  } else if (saved?.cabinet) {
+    const { feeds: power, units } = saved.cabinet;
+    const used = new Set();
+    const valid =
+      units &&
+      typeof units === "object" &&
+      !Array.isArray(units) &&
+      feeds.every((f) => typeof power?.[f] === "boolean") &&
+      Object.entries(units).every(([id, u]) => {
+        if (
+          !serverIds.includes(id) ||
+          !Number.isInteger(u?.base) ||
+          u.base < 1 ||
+          u.base > 11 ||
+          used.has(u.base) ||
+          used.has(u.base + 1) ||
+          !feeds.every((f) => typeof u[f] === "boolean")
+        )
+          return false;
+        used.add(u.base);
+        used.add(u.base + 1);
+        return true;
+      });
+    if (valid) cabinet = saved.cabinet;
+    else
+      message(
+        "The saved server cabinet was damaged. Reinstall the servers. Room cabling was kept.",
+      );
+  }
   for (const id of serverIds)
     powerById[id] = liveFeeds(id).length > 0 && powerById[id] !== false;
 }

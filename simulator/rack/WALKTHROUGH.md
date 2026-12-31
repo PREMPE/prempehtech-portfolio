@@ -63,10 +63,22 @@ Select **Build from scratch** on the headquarters map, or open `/simulator/rack/
 5. Verify both links. Unplug HR-01 at its desk and try an uncached domain sign-in. Reconnect, reopen the computer and try again. Previously cached sign-ins may still work offline.
 6. Add SW-02 and an uplink. Use the console to configure VLANs. Network operations shows physical link status. An active link alone does not prove VLAN reachability.
 
-The current site has two mountable switches, a fixed upstream connection at SW-01 and eleven workstation locations and three mountable servers. Cable runs model connectivity, not path length or conduit geometry.
+The current site has two mountable switches, a dedicated uplink at SW-01 and eleven workstation locations and three mountable servers. Cable runs model connectivity, not path length or conduit geometry.
 
 ## Simulate a power failure
 
 Mount FS-01 on a free pair of units and connect only PSU A. Leave DC-01 on both feeds. Start both machines and trip PDU A. DC-01 should stay online while FS-01 loses power. Restore PDU A, restart FS-01 and verify its link. The two PDUs serve the server cabinet only.
 
 Before relocating a server, shut it down, unplug both power cords and disconnect its NIC. The patch panel run remains in place. Existing saved builds from before this cabinet update start with all three servers mounted and both power cords connected.
+
+## Connect the office to the ISP
+
+In **Build from scratch**, open **Server room → Edge**. Start with SW-01 mounted and powered. The dedicated uplink leaves all 24 front ports available.
+
+1. Mount R-01 and FW-01, connect power to each and start them.
+2. Select Fibre, then ISP fibre and WAN. Select Cat6, then LAN and Outside. Connect Inside to Uplink with another Cat6 lead.
+3. Check all three links in Network operations. On a connected workstation with an address and gateway, compare a ping to the simulated external host 203.0.113.10 with one to a local peer.
+4. Block guest internet at FW-01. Verify staff still have access. Restore guest access, simulate an ISP outage and compare the two pings again. Local connectivity should survive.
+5. Restore the ISP. Disconnect the Inside lead and test the local gateway. Reconnect the lead to recover.
+
+These are simulated fixed router and firewall interfaces with per-network outbound controls. There is no real network access, custom routing table or general firewall rule editor.

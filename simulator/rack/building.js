@@ -75,6 +75,7 @@ function network() {
     snapshot.devices[host].power = powerById[id] !== false;
   snapshot.machines = { ...powerById };
   if (freeBuild) {
+    snapshot.edge = edgeStatus();
     snapshot.hosts = { ...hostIds };
     snapshot.cables = snapshot.cables.filter((c) =>
       [c.a, c.b].every(
