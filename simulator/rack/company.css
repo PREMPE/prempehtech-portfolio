@@ -514,3 +514,68 @@ header a {
     padding: 12px;
   }
 }
+.facility {
+  background: #101e30;
+  border: 1px solid #31445c;
+  padding: 16px;
+  margin: 16px 0;
+  border-radius: 12px;
+}
+.facility h3 {
+  margin: 0 0 12px;
+}
+.facility button {
+  margin: 3px;
+  padding: 10px;
+  font-size: 13px;
+}
+.facility button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.facility progress {
+  display: block;
+  width: 100%;
+  accent-color: #70e5d2;
+  margin-top: 12px;
+}
+.stock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.trace {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+.trace span {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #09272c;
+  color: #83efd8;
+  font: 13px/1.5 monospace;
+  overflow-wrap: anywhere;
+}
+.trace span + span:before {
+  content: "→ ";
+  color: white;
+}
+.trace .break {
+  background: #3b2523;
+  color: #ffbe9a;
+}
+.radio-marker {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: #f1f6ff;
+  border: 2px solid #bdc6d5;
+  color: #152c44;
+  box-shadow: 0 4px 8px #0008;
+  padding: 7px 12px;
+  font-size: 12px;
+}

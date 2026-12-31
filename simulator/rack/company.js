@@ -37,6 +37,8 @@ try {
   }
 } catch {}
 if (freeBuild) {
+  restorePlant(restored);
+  endpoints.push(...radios);
   initCabinet(restored);
   setupBuild();
   initEdge(restored);
@@ -45,7 +47,16 @@ function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ state, stage, page, powerById, runs, cabinet, edge }),
+      JSON.stringify({
+        state,
+        stage,
+        page,
+        powerById,
+        runs,
+        cabinet,
+        edge,
+        plant,
+      }),
     );
   } catch {
     message(
@@ -101,6 +112,10 @@ function render() {
     heading.textContent = "Headquarters  /  Floor 01";
     nav.append(heading);
     floorPlan(view);
+    if (freeBuild) {
+      topology(view);
+      inventory(view);
+    }
   } else {
     nav.append(btn("Floor plan", "go", "plan", "primary"));
     const destination = document.createElement("select");
@@ -178,9 +193,12 @@ function render() {
     if (freeBuild) {
       if (page === "room") {
         edgePanel(view);
+        upsPanel(view);
         serverCabinet(view);
       }
       if (page === "noc") edgePanel(view, true);
+      if (page === "noc") topology(view);
+      accessPoint(view);
       roomOutlets(view);
     } else view.append(p);
     if (page === "noc") {
@@ -395,6 +413,11 @@ function dispatchAction(action, value) {
   if (action === "submit") return;
   message("");
   try {
+    if (freeBuild && action.startsWith("plant-")) {
+      plantAction(action.slice(6), value);
+      render();
+      return;
+    }
     if (freeBuild && action === "edge") {
       $(".edge").scrollIntoView({ block: "start" });
       return;

@@ -170,4 +170,39 @@ class RackDesktopTests(unittest.TestCase):
             expect(p.locator('#notice')).to_contain_text('damaged')
             expect(p.locator('.floor button')).to_have_count(6)
 
+    def test_wireless_trace_inventory_and_battery(self):
+        p = self.page
+        p.set_viewport_size({'width': 375, 'height': 812})
+        p.goto(p.url + '?build')
+        def hit(name):
+            p.get_by_role('button', name=name, exact=True).first.click()
+        for action in ['Reception', 'Mount AP-01', 'Run AP cable', 'Connect AP']:
+            hit(action)
+        p.select_option('nav select', value='room')
+        for action in ['Rack', 'Mount SW-01', 'Supply sw-01', 'Power on sw-01']:
+            hit(action)
+        p.locator('.patch-panel button').filter(has_text='AP-01').click()
+        hit('sw-01/1')
+        hit('Floor plan')
+        expect(p.locator('.stock')).to_contain_text('AP-01 · Reception')
+        p.select_option('[aria-label="Trace endpoint"]', value='AP-01')
+        expect(p.locator('.trace')).to_contain_text('Core · VLAN 1')
+        hit('Reception')
+        hit('Join test client')
+        p.reload()
+        expect(p.locator('.facility')).to_contain_text('Test client')
+        hit('Disconnect AP')
+        expect(p.locator('.facility')).to_contain_text('Wi-Fi signal lost')
+        p.select_option('nav select', value='room')
+        for action in ['Install UPS', 'VMH-01', 'Mount VMH-01 · U1–2', 'Connect PSU A', 'Start server', 'Cut utility power']:
+            hit(action)
+        expect(p.locator('#tasks')).to_contain_text('1 servers running')
+        for _ in range(15):
+            hit('Advance 5 minutes')
+        expect(p.locator('#tasks')).to_contain_text('0 servers running')
+        hit('Restore utility power')
+        hit('Advance 5 minutes')
+        self.assertEqual(p.locator('progress').get_attribute('value'), '10')
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+
 if __name__ == '__main__': unittest.main()

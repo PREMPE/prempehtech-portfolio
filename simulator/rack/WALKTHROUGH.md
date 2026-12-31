@@ -82,3 +82,13 @@ In **Build from scratch**, open **Server room → Edge**. Start with SW-01 mount
 5. Restore the ISP. Disconnect the Inside lead and test the local gateway. Reconnect the lead to recover.
 
 These are simulated fixed router and firewall interfaces with per-network outbound controls. There is no real network access, custom routing table or general firewall rule editor.
+
+## Inventory, wireless and power drills
+
+In **Build from scratch**, the floor plan lists the current equipment locations and stock. Select a mounted item to visit its room. Choose a machine or AP in **Trace a network path** to inspect the first missing link, switch ports, VLAN and outbound path. The same trace is available in Network operations.
+
+1. In Reception, mount AP-01, run its cable and connect the AP. In the server room, patch the corresponding PP jack to a powered SW-01 access port. The lab assumes PoE on enabled access ports.
+2. Return to Reception and join the test client. Disconnect the AP to lose signal. Reconnect to restore it. Two APs are available, one per room. To relocate one, unplug the patch lead, disconnect the AP, remove the run and return it to stock.
+3. In the server room, install the UPS, start a server and cut utility power. Advance the simulation five minutes per click. The 300 Wh battery supports the server cabinet only. Load is 10 W plus 120 W for DC-01, 180 W for FS-01 and 240 W for VMH-01 when running. Restoring mains recharges at 120 W of simulated input. Restart servers manually after depletion.
+
+The wireless client tests its AP’s wired uplink. Radio propagation, roaming, authentication and desktop Wi-Fi adapters are outside this model.

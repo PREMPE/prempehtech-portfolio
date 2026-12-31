@@ -43,6 +43,7 @@ function initCabinet(saved) {
     powerById[id] = liveFeeds(id).length > 0 && powerById[id] !== false;
 }
 function liveFeeds(id) {
+  if (!cabinetSupply()) return [];
   return feeds.filter((f) => cabinet.feeds[f] && cabinet.units[id]?.[f]);
 }
 function available(base) {
