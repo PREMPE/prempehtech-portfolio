@@ -22,3 +22,16 @@ test('moving and deleting keep the directory consistent', () => {
 });
 test('the training administrator cannot be locked out of the lab', () => { const a = D.byLogon(base, 'Administrator').id; throws(() => D.update(base, a, {enabled: false}), 'protected'); throws(() => D.setMember(base, named(base, 'Domain Admins'), a, false), 'protected'); throws(() => D.remove(base, a), 'protected'); });
 test('damaged saved data is rejected', () => { for (const bad of [null, {}, {version: 1, nextId: 1, objects: {}}]) assert.equal(D.valid(bad), false); const s = structuredClone(base); s.objects[hr].parent = 'gone'; assert.equal(D.valid(s), false); });
+
+test('campus upgrade preserves existing users and never recreates deliberately removed accounts', () => {
+  const {state, id} = withAda();
+  delete state.campusVersion;
+  const names = ['FIN-01', 'SALES-01', 'OTT-01'];
+  for (const name of names) delete state.objects[named(state, name, 'computer')];
+  const expanded = D.expand(state);
+  assert.ok(D.valid(expanded));
+  assert.deepEqual(expanded.objects[id], state.objects[id]);
+  for (const name of names) assert.ok(named(expanded, name, 'computer'));
+  delete expanded.objects[named(expanded, 'OTT-01', 'computer')];
+  assert.equal(D.list(D.expand(expanded)).some(o => o.name === 'OTT-01'), false);
+});

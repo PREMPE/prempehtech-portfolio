@@ -12,12 +12,14 @@
 
   /* ---------- fixed facts ---------- */
   // Two rows of three rooms with a corridor between them, as on the floor plan. Rooms are 10 m wide.
-  const ROOMS = Object.freeze({office: {name: 'IT manager', at: [0, 0]}, room: {name: 'Server room', at: [1, 0]}, noc: {name: 'Network operations', at: [2, 0]}, hr: {name: 'Human resources', at: [0, 1]}, lobby: {name: 'Reception', at: [1, 1]}, support: {name: 'IT workshop', at: [2, 1]}});
+  // `up` is the floor above the ground, and `site` is another building, which no signal reaches.
+  const ROOMS = Object.freeze({office: {name: 'IT manager', at: [0, 0]}, room: {name: 'Server room', at: [1, 0]}, noc: {name: 'Network operations', at: [2, 0]}, hr: {name: 'Human resources', at: [0, 1]}, lobby: {name: 'Reception', at: [1, 1]}, support: {name: 'IT workshop', at: [2, 1]},
+    finance: {name: 'Finance', at: [0, 0], up: 1}, sales: {name: 'Sales & support', at: [2, 0], up: 1}, branch: {name: 'Ottawa branch', at: [0, 0], site: 'ottawa'}});
   const POINTS = Object.freeze(['AP-01', 'AP-02']), PLACES = Object.freeze({'AP-01': 'lobby', 'AP-02': 'noc'}), CORE = 'sw-01';
-  // `loss` is the signal lost in the first metre, and `wall` in each wall. Both are in dB, and power is in dBm.
+  // `loss` is the signal lost in the first metre, `wall` in each wall and `floor` between floors. All are in dB, and power is in dBm.
   const BANDS = Object.freeze({
-    '2.4': {name: '2.4 GHz', channels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], loss: 40, wall: 4, power: {low: 8, medium: 14, high: 20}, top: 144},
-    '5': {name: '5 GHz', channels: [36, 40, 44, 48, 149, 153, 157, 161], loss: 47, wall: 7, power: {low: 11, medium: 17, high: 23}, top: 287}
+    '2.4': {name: '2.4 GHz', channels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], loss: 40, wall: 4, floor: 14, power: {low: 8, medium: 14, high: 20}, top: 144},
+    '5': {name: '5 GHz', channels: [36, 40, 44, 48, 149, 153, 157, 161], loss: 47, wall: 7, floor: 22, power: {low: 11, medium: 17, high: 23}, top: 287}
   });
   const SECURITY = Object.freeze({enterprise: 'Staff account (WPA3 Enterprise)', personal: 'Password (WPA2/WPA3 Personal)', open: 'Open, no password'});
   const NOISE = -95, JOIN = -80, HEARD = -82, STEER = -70, MAX_NETWORKS = 6;
@@ -86,7 +88,10 @@
 
   /* ---------- radio ---------- */
   /** Signal from one room to another, in dBm. Distance and walls both weaken it, and 5 GHz loses more. */
-  function signal(from, to, band, power) { const [a, b] = ROOMS[from].at, [c, d] = ROOMS[to].at, across = Math.abs(a - c), up = Math.abs(b - d), metres = Math.max(3, Math.hypot(across * 10, up * 11)), B = BANDS[band]; return Math.round(B.power[power] - B.loss - 30 * Math.log10(metres) - (across + 2 * up) * B.wall); }
+  function signal(from, to, band, power) {
+    const one = ROOMS[from], two = ROOMS[to], B = BANDS[band]; if (one.site !== two.site) return -200; const across = Math.abs(one.at[0] - two.at[0]), rows = Math.abs(one.at[1] - two.at[1]), floors = Math.abs((one.up ?? 0) - (two.up ?? 0)), metres = Math.max(3, Math.hypot(across * 10, rows * 11, floors * 4));
+    return Math.round(B.power[power] - B.loss - 30 * Math.log10(metres) - (across + 2 * rows) * B.wall - floors * B.floor);
+  }
   const quality = rssi => rssi >= -60 ? 'Excellent' : rssi >= -67 ? 'Good' : rssi >= -75 ? 'Fair' : rssi >= JOIN ? 'Weak' : 'Too weak';
   /** Everything a device in this room can hear. */
   function heard(sys, net, room) {

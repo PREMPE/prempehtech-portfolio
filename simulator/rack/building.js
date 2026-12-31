@@ -50,7 +50,7 @@ function floorPlan(view) {
   image.src = "plan.webp";
   image.alt = "Headquarters • six rooms along a central corridor";
   map.append(image);
-  for (const [key, room] of Object.entries(building)) {
+  for (const [key, room] of Object.entries(building).slice(0, 6)) {
     const door = btn("", "go", key);
     const label = document.createElement("span");
     label.textContent = room.name;
@@ -79,7 +79,7 @@ function network() {
     snapshot.hosts = { ...hostIds };
     snapshot.cables = snapshot.cables.filter((c) =>
       [c.a, c.b].every(
-        (port) => state.ports[port] || runs[port.split("/")[0]]?.connected,
+        (port) => state.ports[port] || liveRun(port.split("/")[0]),
       ),
     );
   }

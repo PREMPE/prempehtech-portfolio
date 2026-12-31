@@ -3,7 +3,7 @@ const E = window.PrempehRackEngine,
   C = window.PrempehRackCli;
 const $ = (s) => document.querySelector(s);
 const key = freeBuild
-  ? "prempeh.enterprise.build.v1"
+  ? "prempeh.enterprise.build.v1" + (drill ? "." + drill : "")
   : "prempeh.enterprise.1042.v1";
 const switches = ["sw-01", "sw-02"];
 const hosts = ["staff-a", "staff-b", "guest-a", "guest-b"];
@@ -38,10 +38,11 @@ try {
 } catch {}
 if (freeBuild) {
   restorePlant(restored);
-  endpoints.push(...radios);
+  endpoints.push(...radios, ...additionalIds);
   initCabinet(restored);
   setupBuild();
   initEdge(restored);
+  initCampus(restored);
 }
 function save() {
   try {
@@ -56,6 +57,7 @@ function save() {
         cabinet,
         edge,
         plant,
+        campus,
       }),
     );
   } catch {
@@ -105,6 +107,7 @@ function render() {
     scroll = $(".scroll");
   const pos = [scroll?.scrollLeft || 0, scroll?.scrollTop || 0];
   view.replaceChildren();
+  if (freeBuild && drill) ticketStatus();
   const nav = $("nav");
   nav.replaceChildren();
   if (page === "plan") {
@@ -112,6 +115,7 @@ function render() {
     heading.textContent = "Headquarters  /  Floor 01";
     nav.append(heading);
     floorPlan(view);
+    if (freeBuild) campusPlan(view);
     if (freeBuild) {
       topology(view);
       inventory(view);
@@ -125,6 +129,7 @@ function render() {
     destination.value = rooms[page] ? page : "room";
     destination.onchange = () => {
       page = destination.value;
+      moving = "";
       selected = "";
       message("");
       render();
@@ -146,7 +151,8 @@ function render() {
       scene.append(b);
     }
     for (const [id, x, y] of building[page].machines)
-      if (!freeBuild || !serverIds.includes(id)) spot(id, x, y, "computer", id);
+      if (!freeBuild || !serverIds.includes(id))
+        spot(id, ...(campus.positions[id] || [x, y]), "computer", id);
     if (page === "office") {
       if (stage === "new") spot("Accept ticket", 50, 80, "accept");
       else
@@ -198,6 +204,7 @@ function render() {
       }
       if (page === "noc") edgePanel(view, true);
       if (page === "noc") topology(view);
+      siteRoom(view, scene);
       accessPoint(view);
       roomOutlets(view);
     } else view.append(p);
@@ -410,9 +417,15 @@ document.addEventListener("click", (e) => {
   dispatchAction(b.dataset.action, b.dataset.value);
 });
 function dispatchAction(action, value) {
+  if (action === "go") moving = "";
   if (action === "submit") return;
   message("");
   try {
+    if (freeBuild && action.startsWith("site-")) {
+      siteAction(action, value);
+      render();
+      return;
+    }
     if (freeBuild && action.startsWith("plant-")) {
       plantAction(action.slice(6), value);
       render();

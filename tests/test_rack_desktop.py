@@ -206,9 +206,9 @@ class RackDesktopTests(unittest.TestCase):
         hit('Reception')
         hit('Join test client')
         p.reload()
-        expect(p.locator('.facility')).to_contain_text('Test client')
+        expect(p.locator('.facility').filter(has_text='Ceiling access point')).to_contain_text('Test client')
         hit('Disconnect AP')
-        expect(p.locator('.facility')).to_contain_text('Wi-Fi signal lost')
+        expect(p.locator('.facility').filter(has_text='Ceiling access point')).to_contain_text('Wi-Fi signal lost')
         p.select_option('nav select', value='room')
         for action in ['Install UPS', 'VMH-01', 'Mount VMH-01 · U1–2', 'Connect PSU A', 'Start server', 'Cut utility power']:
             hit(action)
@@ -220,5 +220,59 @@ class RackDesktopTests(unittest.TestCase):
         hit('Advance 5 minutes')
         self.assertEqual(p.locator('progress').get_attribute('value'), '10')
         self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+
+    def test_campus_repairs(self):
+        p = self.page
+        base = p.url + '?build'
+        p.set_viewport_size({'width': 375, 'height': 812})
+        def click(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        for ticket, room, fix in [
+            ('carrier', 'Remote site · Ottawa branch', 'Power on Ottawa demarc'),
+            ('riser', 'Server room', 'Connect Floor 02 riser'),
+            ('desk', 'Human resources', 'Connect PC'),
+        ]:
+            p.goto(base + '&ticket=' + ticket)
+            expect(p.locator('aside h1')).to_contain_text('Repair')
+            expect(p.locator('.floor svg')).to_have_count(1)
+            self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+            click(room)
+            click(fix)
+            p.reload()
+            expect(p.locator('aside h1')).to_have_text('Service restored')
+        p.goto(base)
+        expect(p.locator('#tasks')).to_contain_text('0 cable runs')
+        click('Floor 02 · Finance')
+        click('Move FIN-01')
+        scene = p.locator('.scene')
+        scene.click(position={'x': 190, 'y': 85})
+        marker = p.locator('.spot[data-value="FIN-01"]')
+        before = marker.get_attribute('style')
+        self.assertNotIn('left: 24%', before)
+        p.reload()
+        self.assertEqual(marker.get_attribute('style'), before)
+        click("Trace FIN-01")
+        expect(p.get_by_label("Trace endpoint")).to_have_value("FIN-01")
+        click("Floor 02 · Finance")
+        click('FIN-01')
+        expect(p.get_by_label('Unlock')).to_be_visible()
+
+    def test_campus_repull(self):
+        p = self.page
+        p.goto(p.url + '?build&ticket=copper')
+        def click(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        expect(p.locator('.trace')).to_contain_text('exceeds 90 m')
+        click('Server room')
+        click('Rack')
+        click('Unplug sales-01/1 ↔ sw-01/3')
+        p.select_option('nav select', value='sales')
+        for name in ['Unplug PC', 'Remove run', 'Use tray', 'Run Cat6', 'Connect PC']:
+            click(name)
+        p.select_option('nav select', value='room')
+        click('Rack')
+        p.locator('.patch-panel button').filter(has_text='SALES-01').click()
+        click('sw-01/3')
+        expect(p.locator('aside h1')).to_have_text('Service restored')
 
 if __name__ == '__main__': unittest.main()

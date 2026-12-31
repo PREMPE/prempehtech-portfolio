@@ -151,7 +151,7 @@ function accessPoint(view) {
   const marker = document.createElement("button");
   marker.className = "radio-marker";
   marker.textContent = id + (up ? " · On" : " · Off");
-  marker.onclick = () => box.scrollIntoView({block:"center"});
+  marker.onclick = () => box.scrollIntoView({ block: "center" });
   view.querySelector(".scene").append(marker);
   const route = E.reach(net, host, "sw-01");
   line(
@@ -188,16 +188,16 @@ function accessPoint(view) {
             " → SW-01 · VLAN " +
             route.vlan +
             " · " +
-            (internet(net, route.vlan)
+            (internet(net, route.vlan).ok
               ? "Internet path available"
-              : "No internet path")
+              : internet(net, route.vlan).message)
           : route.stop.message,
     );
 }
 function internet(net, vlan) {
-  return vlan === 20
-    ? net.edge.guest
-    : [1, 10].includes(vlan) && net.edge.staff;
+  if (![1, 10, 20].includes(vlan))
+    return { ok: false, message: "No routed interface for this VLAN" };
+  return PrempehDesktop.zoneOnline(vlan === 20 ? "guest" : "staff", net);
 }
 function inventory(view) {
   const box = section(view, "Equipment inventory");
@@ -259,9 +259,13 @@ function topology(view) {
       graph.append(step);
     }
     node(traceId);
+    drawRun(traceId);
+    const info = pathInfo(traceId);
+    if (info) node(info.label, !info.fault);
     if (!runs[h]) return node("No cable run", false);
     node(jack(traceId));
     if (!runs[h].connected) return node("Endpoint unplugged", false);
+    if (info?.fault) return node(info.fault, false);
     for (const step of route.path)
       node(step.to + (step.tag === null ? "" : " · VLAN " + step.tag));
     if (!route.ok) return node(route.stop.message, false);
@@ -274,13 +278,13 @@ function topology(view) {
       if (!up) return node(name + " link down", false);
       node(name);
     }
-    const ok = internet(net, route.vlan);
-    node(ok ? "Internet path available" : "No outbound access", ok);
+    const { ok, message } = internet(net, route.vlan);
+    node(ok ? "Internet path available" : message, ok);
   }
   select.onchange = update;
   update();
   line(
     box,
-    "Physical and VLAN path only. Check addressing and DNS on the device.",
+    "Tests the zone’s HTTPS policy. Check individual device addresses and DNS separately.",
   );
 }
