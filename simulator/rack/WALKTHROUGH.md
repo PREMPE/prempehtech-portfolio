@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -52,6 +52,8 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 `gateway.js` holds the rules, routes, interfaces, address translation and log. `gateway-apps.js` draws the two tools on ADMIN, IT-MGR, NOC-01 and NOC-02. Settings are saved with the other systems, so guided practice and free build share them.
 
 `network().edge` is read and never changed: `{gateway, transit, fibre, online, staff, guest}`. Without it, every lead counts as connected. It may also carry `power: {router, firewall}`. `staff` or `guest` set to false while all three links are up is treated as a block at the rack panel, after the rules.
+
+`PrempehSystems.zoneOnline(sys, 'staff' or 'guest', network())` returns `{ok, code, message, hops, steps}` for an ordinary computer opening a secure web page. `steps` lists each check on FW-01 and R-01.
 
 | Device | Interface | Address | Link |
 | --- | --- | --- | --- |
@@ -103,3 +105,13 @@ In **Build from scratch**, open **Server room → Edge**. Start with SW-01 mount
 5. Restore the ISP. Disconnect the Inside lead and test the local gateway. Reconnect the lead to recover.
 
 The rack panel has an outbound switch for each network. Rules, routes and the traffic log are in FW-01 Firewall and R-01 Router on ADMIN. Nothing has real network access.
+
+## Inventory, wireless and power drills
+
+In **Build from scratch**, the floor plan lists the current equipment locations and stock. Select a mounted item to visit its room. Choose a machine or AP in **Trace a network path** to inspect the first missing link, switch ports, VLAN and outbound path. The same trace is available in Network operations.
+
+1. In Reception, mount AP-01, run its cable and connect the AP. In the server room, patch the corresponding PP jack to a powered SW-01 access port. The lab assumes PoE on enabled access ports.
+2. Return to Reception and join the test client. Disconnect the AP to lose signal. Reconnect to restore it. Two APs are available, one per room. To relocate one, unplug the patch lead, disconnect the AP, remove the run and return it to stock.
+3. In the server room, install the UPS, start a server and cut utility power. Advance the simulation five minutes per click. The 300 Wh battery supports the server cabinet only. Load is 10 W plus 120 W for DC-01, 180 W for FS-01 and 240 W for VMH-01 when running. Restoring mains recharges at 120 W of simulated input. Restart servers manually after depletion.
+
+The wireless client tests its AP’s wired uplink. Radio propagation, roaming, authentication and desktop Wi-Fi adapters are outside this model.
