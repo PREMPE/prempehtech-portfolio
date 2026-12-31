@@ -115,3 +115,22 @@ In **Build from scratch**, the floor plan lists the current equipment locations 
 3. In the server room, install the UPS, start a server and cut utility power. Advance the simulation five minutes per click. The 300 Wh battery supports the server cabinet only. Load is 10 W plus 120 W for DC-01, 180 W for FS-01 and 240 W for VMH-01 when running. Restoring mains recharges at 120 W of simulated input. Restart servers manually after depletion.
 
 The wireless client tests its AP’s wired uplink. Radio propagation, roaming, authentication and desktop Wi-Fi adapters are outside this model.
+
+## Second floor and Ottawa
+
+Open `/simulator/rack/?build`. The six ground-floor rooms share a corridor. The cards below the plan open Finance, Sales & support and the Ottawa branch. Choose a workstation to open its desktop.
+
+Unplug the desk lead before dragging a workstation marker or choosing **Move** and tapping the photo. The room photos stay fixed. Positions affect estimated cable length. At the wall outlet choose a tray or perimeter route before running Cat6. This exercise treats permanent links longer than 90 metres as failed certification and blocks service on them. **Trace** shows the route to the server room. A dashed line means the run is still planned.
+
+The floor 02 riser serves both upstairs departments. Ottawa uses a simulated private Ethernet circuit with a powered handoff at each end and a local Cat6 run. The Toronto panel presents the remote connection to the core switch. This model has no independent Ottawa router.
+
+### Repair practice
+
+Each ticket has its own saved physical layout. **Restart** resets the current layout. Machine and directory settings remain shared. Tickets test the path to SW-01, so a working internet connection is optional.
+
+- **Ottawa** — Check both carrier handoffs and the fibre in Building services.
+- **Finance** — Compare Sales and Finance traces, inspect the riser in the server room and verify both upstairs connections.
+- **Sales** — Check the length, remove the rack patch lead, unplug the PC and remove the run. Choose the shorter path, run Cat6, plug the PC back in and repatch the panel to SW-01.
+- **HR** — Follow the trace from the desk to the patch panel and restore the disconnected lead.
+
+Use **Floor plan** and **Return to my build** to resume your own wiring.

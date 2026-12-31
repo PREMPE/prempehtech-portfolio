@@ -9,7 +9,14 @@
 
   /* ---------- saved state ---------- */
   let dir = null, sys = null; const watchers = new Set();
-  function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (saved && valid(saved)) return saved; } catch { /* start fresh */ } return create(); }
+  function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (key === SYSTEMS && saved?.machines) {
+    const missing = ['FIN-01','SALES-01','OTT-01'].filter(id => !Object.hasOwn(saved.machines, id));
+    if (missing.length) {
+      const initial = create();
+      for (const id of missing) saved.machines[id] = initial.machines[id];
+    }
+  }
+  if (saved && valid(saved)) return key === KEY ? D.expand(saved) : saved; } catch { /* start fresh */ } return create(); }
   function commit(nextSys, nextDir = dir) {
     const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
     try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (moved || changed) watchers.forEach(f => f());
@@ -289,5 +296,9 @@
     if (power === false) screen.replaceChildren(h('div', {class: 'dark'}, h('p', {}, `${device.id} has no power.`), h('button', {'data-focus': true, onclick: leave}, 'Step away'))); else lock();
     return Object.freeze({close: leaveQuietly});
   }
-  window.PrempehDesktop = Object.freeze({open, reset});
+  function zoneOnline(zone, snapshot) {
+    const current = sys ?? load(SYSTEMS, S.valid, () => S.create());
+    return S.zoneOnline(current, zone, snapshot);
+  }
+  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline});
 })();

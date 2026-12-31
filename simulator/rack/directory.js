@@ -130,7 +130,19 @@
     const mary = person(hr, 'Mary', 'Okafor', TRAINING.staff.logon, TRAINING.staff.password, {title: 'HR Coordinator', department: 'Human Resources', company: 'PrempehTech', office: 'HR-01'});
     person(hr, 'Daniel', 'Reyes', 'dreyes', 'Welcome-Lab2', {title: 'Payroll Specialist', department: 'Human Resources', company: 'PrempehTech', office: 'HR-02'}); person(it, 'Priya', 'Nair', 'pnair', 'Welcome-Lab3', {title: 'Systems Administrator', department: 'IT', company: 'PrempehTech'});
     state = setMember(state, domainAdmins, admin, true); state = setMember(state, admins, domainAdmins, true); state = setMember(state, hrStaff, mary, true); void domainUsers;
-    return state;
+    return expand(state);
+  }
+  // Append accounts last to preserve object IDs and ACL references in existing labs.
+  function expand(state) {
+    if (state.campusVersion) return state;
+    let next = copy(state);
+    const stations = list(next).find(o => o.type === 'ou' && o.name === 'Workstations') ?? list(next).find(o => o.type === 'domain');
+    for (const name of ['FIN-01','SALES-01','OTT-01']) {
+      if (!list(next).some(o => o.type === 'computer' && o.name === name))
+        next = add(next, {type:'computer', parent:stations.id, name, os:'Windows', role:'Workstation'}).state;
+    }
+    next.campusVersion = 1;
+    return next;
   }
   /** True when saved data can be used as it is. Anything else should be replaced with create(). */
   function valid(state) {
@@ -138,6 +150,6 @@
     const all = Object.entries(state.objects); return all.length > 0 && all.length < 2000 && all.filter(([, o]) => o?.type === 'domain').length === 1 && all.every(([id, o]) => o && o.id === id && typeof o.name === 'string' &&
       (o.type === 'domain' ? o.parent === null : Object.hasOwn(state.objects, o.parent) && isContainer(state.objects[o.parent])) && (o.type !== 'group' || (Array.isArray(o.members) && o.members.every(m => Object.hasOwn(state.objects, m)))) && (o.type !== 'user' || (typeof o.logon === 'string' && typeof o.secret === 'string')));
   }
-  const api = Object.freeze({DOMAIN, TRAINING, DirectoryError, create, valid, get, list, children, isContainer, byLogon, canonical, distinguished, groupsOf, addUser, addOu, addGroup, update, setPassword, unlock, move, remove, setMember, signIn, policyOf, setPolicy, tokenOf, matches});
+  const api = Object.freeze({DOMAIN, TRAINING, DirectoryError, create, expand, valid, get, list, children, isContainer, byLogon, canonical, distinguished, groupsOf, addUser, addOu, addGroup, update, setPassword, unlock, move, remove, setMember, signIn, policyOf, setPolicy, tokenOf, matches});
   if (typeof module === 'object' && module.exports) module.exports = api; else window.PrempehDirectory = api;
 })();

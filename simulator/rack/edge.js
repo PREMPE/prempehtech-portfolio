@@ -81,6 +81,7 @@ function edgeStatus() {
     fibre = link(0, 1);
   const online = gateway && transit && fibre;
   return {
+    power: {router:edge.router===3,firewall:edge.firewall===3},
     gateway,
     transit,
     fibre,

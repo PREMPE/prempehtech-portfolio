@@ -99,6 +99,7 @@ function roomOutlets(view) {
           ),
         );
     }
+    routeControl(row, id);
     view.append(row);
   }
 }
