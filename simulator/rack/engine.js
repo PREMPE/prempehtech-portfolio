@@ -72,10 +72,10 @@
 
   /* ---------- forwarding ---------- */
   const stop = (code, port, message) => ({stop: {code, port, message}});
-  /** Link light: both ends enabled, on powered and mounted devices. It says nothing about VLANs, as on real equipment. */
+  /** Link light: both ends enabled, on powered computers and on powered and mounted devices. It says nothing about VLANs, as on real equipment. */
   function linkUp(state, id) {
     const other = peer(state, id); if (!other) return false;
-    return [id, other].every(p => { const {device} = split(p), d = state.devices[device]; return !isSwitch(state, device) || (d.power && d.unit !== null && state.ports[p].enabled); });
+    return [id, other].every(p => { const {device} = split(p), d = state.devices[device]; return !isSwitch(state, device) ? d.power !== false : (d.power && d.unit !== null && state.ports[p].enabled); });
   }
   /** Move one frame across one cable. `vlan` is the VLAN inside the sending switch, or null when a host sends. */
   function hop(state, out, vlan) {
@@ -87,8 +87,8 @@
       else { if (!p.allowedVlans.includes(vlan)) return stop('vlan-not-allowed', out, `The trunk on ${name(out)} does not allow VLAN ${vlan}.`); tag = vlan === p.nativeVlan ? null : vlan; }
     }
     const step = {cable: cableAt(state, out).id, from: out, to, tag}, {device} = split(to);
-    if (!isSwitch(state, device)) return {step, device, vlan};
     const d = state.devices[device], p = state.ports[to], halt = (code, message) => ({step, ...stop(code, to, message)});
+    if (!isSwitch(state, device)) return d.power === false ? halt('no-power', `${d.name} has no power.`) : {step, device, vlan};
     if (!d.power) return halt('no-power', `${d.name} has no power.`);
     if (!p.enabled) return halt('port-disabled', `${name(to)} is shut down.`);
     let inside;
@@ -101,7 +101,18 @@
   /** Send test traffic between two hosts. Returns the cables it crossed, and where and why it stopped. */
   function send(state, from, to) {
     for (const id of [from, to]) if (!Object.hasOwn(state.devices, id) || isSwitch(state, id)) fail('not-a-host', `${id} is not a computer.`);
-    for (const id of [from, to]) if (!peer(state, `${id}/1`)) return {ok: false, path: [], ...stop('unplugged', `${id}/1`, `${state.devices[id].name} has no cable.`)};
+    if (!peer(state, `${to}/1`)) return {ok: false, path: [], ...stop('unplugged', `${to}/1`, `${state.devices[to].name} has no cable.`)};
+    const {vlan, ...result} = trace(state, from, to); return result;
+  }
+  /** Which VLAN a computer's traffic is in when it arrives at a switch, or where and why it stopped. */
+  function reach(state, host, id) {
+    if (!Object.hasOwn(state.devices, host) || isSwitch(state, host)) fail('not-a-host', `${host} is not a computer.`); needSwitch(state, id);
+    return trace(state, host, id);
+  }
+  function trace(state, from, to) {
+    const halt = (code, message) => ({ok: false, path: [], ...stop(code, `${from}/1`, message)}), name = state.devices[from].name;
+    if (state.devices[from].power === false) return halt('no-power', `${name} has no power.`);
+    if (!peer(state, `${from}/1`)) return halt('unplugged', `${name} has no cable.`);
     const queue = [{device: from, vlan: null, path: []}], seen = new Set(), order = physicalRoute(state, from, to);
     let best = null;
     while (queue.length) {
@@ -112,7 +123,7 @@
         if (r.stop) { // Explain the failure furthest along the direct route, not one on an unrelated port.
           const rank = order.indexOf(r.stop.port); if (rank >= 0 && (!best || rank > best.rank)) best = {rank, path, stop: r.stop}; continue;
         }
-        if (r.device === to) return {ok: true, path, stop: null};
+        if (r.device === to) return {ok: true, path, stop: null, vlan: r.vlan};
         const key = `${r.device}|${r.vlan}`; if (!isSwitch(state, r.device) || seen.has(key)) continue;
         seen.add(key); queue.push({device: r.device, vlan: r.vlan, path});
       }
@@ -163,6 +174,6 @@
     return {solved: goals.every(g => g.done), goals};
   }
 
-  const api = Object.freeze({MODELS, RackError, createState, mount, unmount, setPower, connect, disconnect, addVlan, setPort, linkUp, send, check});
+  const api = Object.freeze({MODELS, RackError, createState, mount, unmount, setPower, connect, disconnect, addVlan, setPort, linkUp, send, reach, check});
   if (typeof module === 'object' && module.exports) module.exports = api; else window.PrempehRackEngine = api;
 })();
