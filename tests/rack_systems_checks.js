@@ -82,3 +82,7 @@ test('every practice fault can start, is noticed, and is not solved until someth
   const {sys, dir} = fresh(); for (const f of S.FAULTS) { assert.ok(f.fixed(sys, dir, net), f.id); const [s, d] = f.make(sys, dir); assert.equal(Boolean(f.fixed(s, d, net)), false, f.id); assert.ok(f.report && f.hint); }
   const a = S.breakSomething(sys, dir, net, 0); assert.equal(S.faultFixed(a.sys, a.dir, net), false); const done = S.setService(a.sys, 'DC-01', 'DNS', true); assert.ok(S.faultFixed(done, a.dir, net)); assert.notEqual(S.breakSomething(S.endFault(done), a.dir, net, 0).sys.fault.id, a.sys.fault.id);
 });
+test('a building that wires every machine: an unplugged server cannot hand out addresses', () => {
+  const {sys, dir} = fresh(); let s = net; s = structuredClone(s); s.devices['dc-01'] = {name: 'DC-01', model: 'host'}; s.hosts = {...S.RACK, 'DC-01': 'dc-01'}; assert.equal(S.renew(sys, 'HR-01', s).ok, false); assert.equal(S.monitor(sys, dir, s).find(c => c.id === 'DC-01-up').state, 'Critical');
+  const joined = {...E.setPort(E.connect(s, 'dc-01/1', 'sw-01/5'), 'sw-01/5', {accessVlan: 10}), hosts: s.hosts}; assert.ok(S.renew(sys, 'HR-01', joined).ok); assert.ok(S.domainUp(sys, 'HR-01', joined));
+});
