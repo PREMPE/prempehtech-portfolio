@@ -5,14 +5,12 @@ const $ = (s) => document.querySelector(s);
 const key = "prempeh.enterprise.1042.v1";
 const switches = ["sw-01", "sw-02"];
 const hosts = ["staff-a", "staff-b", "guest-a", "guest-b"];
-const rooms = {
-  office: "IT manager",
-  room: "Server room",
-  hr: "Human resources",
-};
+const rooms = Object.fromEntries(
+  Object.entries(building).map(([id, r]) => [id, r.name]),
+);
 let state = E.createState(),
   stage = "new",
-  page = "office",
+  page = "plan",
   selected = "",
   device = "sw-01";
 const sessions = {},
@@ -23,7 +21,7 @@ try {
     E.check(saved.state);
     state = saved.state;
     stage = saved.stage;
-    page = saved.page;
+    page = saved.stage === "new" ? "plan" : saved.page;
   }
 } catch {}
 function save() {
@@ -68,16 +66,28 @@ function render() {
     scroll = $(".scroll");
   const pos = [scroll?.scrollLeft || 0, scroll?.scrollTop || 0];
   view.replaceChildren();
-  $("nav").replaceChildren(
-    ...Object.entries(rooms).map(([id, name]) => {
-      const b = btn(name, "go", id);
-      b.setAttribute(
-        "aria-current",
-        String(id === (rooms[page] ? page : "room")),
-      );
-      return b;
-    }),
-  );
+  const nav = $("nav");
+  nav.replaceChildren();
+  if (page === "plan") {
+    const heading = document.createElement("strong");
+    heading.textContent = "Headquarters  /  Floor 01";
+    nav.append(heading);
+    floorPlan(view);
+  } else {
+    nav.append(btn("Floor plan", "go", "plan", "primary"));
+    const destination = document.createElement("select");
+    destination.setAttribute("aria-label", "Change room");
+    for (const [id, name] of Object.entries(rooms))
+      destination.add(new Option(name, id));
+    destination.value = rooms[page] ? page : "room";
+    destination.onchange = () => {
+      page = destination.value;
+      selected = "";
+      message("");
+      render();
+    };
+    nav.append(destination);
+  }
   if (rooms[page]) {
     const scene = document.createElement("div");
     scene.className = "scene";
@@ -92,13 +102,15 @@ function render() {
       b.style.top = y + "%";
       scene.append(b);
     }
+    for (const [id, x, y] of building[page].machines)
+      spot(id, x, y, "computer", id);
     if (page === "office") {
-      if (stage === "new") spot("Accept ticket", 50, 49, "accept");
+      if (stage === "new") spot("Accept ticket", 50, 80, "accept");
       else
         spot(
           stage === "closed" ? "Ticket closed" : "Visit server room",
           50,
-          49,
+          80,
           "go",
           stage === "closed" ? "office" : "room",
         );
@@ -116,9 +128,9 @@ function render() {
       }
       scene.append(mini);
       spot("Rack", 41, 55, "go", "rack");
-      spot("Console", 16, 48, "go", "terminal");
+      spot("Console", 16, 79, "go", "terminal");
     }
-    if (page === "hr") spot("Run network tests", 54, 53, "test");
+    if (page === "hr") spot("Run network tests", 54, 81, "test");
     const p = document.createElement("p");
     p.textContent =
       stage === "closed"
@@ -130,7 +142,26 @@ function render() {
               room: "Open the rack to install and patch devices. Use the console to configure VLANs.",
               hr: "Test both networks and confirm that guest traffic cannot reach staff PCs.",
             }[page];
+    if (!p.textContent) p.textContent = "Select a workstation to inspect it.";
     view.append(p);
+    if (page === "noc") {
+      const links = document.createElement("p");
+      links.textContent = state.cables.length
+        ? state.cables
+            .map(
+              (c) =>
+                c.a +
+                " ↔ " +
+                c.b +
+                " • " +
+                (E.linkUp(state, c.a) ? "Up" : "Down"),
+            )
+            .join("  |  ")
+        : "No physical links in the practice rack.";
+      view.append(links);
+    }
+  } else if (page === "plan") {
+    // The map already occupies the main view.
   } else {
     const panel = document.createElement("div");
     panel.className = "panel";
@@ -283,7 +314,12 @@ function terminal(panel) {
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
+  if (
+    !b ||
+    (!b.dataset.action && b.id !== "reset") ||
+    (b.closest("dialog section") && window.PrempehDesktop?.open)
+  )
+    return;
   if (b.id === "reset") {
     if (confirm("Clear this ticket and all switch settings?")) {
       localStorage.removeItem(key);
@@ -295,7 +331,12 @@ document.addEventListener("click", (e) => {
   if (action === "submit") return;
   message("");
   try {
-    if (action === "go" && rooms[value]) page = value;
+    if (action === "computer") {
+      openMachine(value);
+      return;
+    }
+    b.closest("dialog")?.close();
+    if (action === "go" && (rooms[value] || value === "plan")) page = value;
     else if (action === "accept") {
       stage = "active";
       page = "room";
