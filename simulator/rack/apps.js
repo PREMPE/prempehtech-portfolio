@@ -136,7 +136,7 @@
 
     /* ---------- monitoring ---------- */
     function monitoring() {
-      const all = () => S.monitor(sys(), dir(), net()), css = {OK: 'ok', Warning: 'warn', Critical: 'bad'}, order = {Critical: 0, Warning: 1, OK: 2}, rows = list => list.map(c => ({key: c.id, icon: 'computer', state: css[c.state], cells: [c.system, c.check, c.state + (c.acknowledged ? ' (acknowledged)' : ''), c.detail], actions: c.state === 'OK' ? [] : [['Acknowledge', () => act(top(), () => S.acknowledge(sys(), c.id, c.state)), c.acknowledged]]}));
+      const all = () => [...S.monitor(sys(), dir(), net()), ...(window.PrempehFacilityApps?.checks(sys(), dir(), net()) ?? [])], css = {OK: 'ok', Warning: 'warn', Critical: 'bad'}, order = {Critical: 0, Warning: 1, OK: 2}, rows = list => list.map(c => ({key: c.id, icon: 'computer', state: css[c.state], cells: [c.system, c.check, c.state + (c.acknowledged ? ' (acknowledged)' : ''), c.detail], actions: c.state === 'OK' ? [] : [['Acknowledge', () => act(top(), () => S.acknowledge(sys(), c.id, c.state)), c.acknowledged]]}));
       function practice() {
         const f = S.faultOf(sys()), start = () => { try { const r = S.breakSomething(sys(), dir(), net(), Math.random()); kit.commit(r.sys, r.dir); } catch (err) { if (!(err instanceof S.SystemError)) throw err; alertBox('Practice', err.message, 'info', top()); } };
         if (!f) return h('div', {class: 'practice'}, h('h2', {}, 'Practice fixing a fault'), h('p', {}, 'Something in the company stops working, and a colleague tells you what they see. Find the cause, fix it, and come back here to check.'), h('button', {class: 'big', onclick: start}, 'Start a practice fault')); const done = S.faultFixed(sys(), dir(), net()), mins = Math.max(1, Math.round((Date.now() - sys().fault.started) / 60000));
@@ -186,7 +186,8 @@
       files: {title: 'File Explorer', icon: 'container', run: explorer, on: true}, browser: {title: 'Web browser', icon: 'domain', run: browser, on: !kit.server}, adapter: {title: 'Network Connections', icon: 'computer', run: adapter, on: true}, cmd: {title: 'Command Prompt', icon: 'cmd', run: () => shell(), on: true},
       services: {title: 'Services', icon: 'gear', run: admin(services), on: kit.server}, dns: {title: 'DNS', icon: 'domain', run: admin(dns), on: id === 'DC-01'}, dhcp: {title: 'DHCP', icon: 'server', run: admin(dhcp), on: id === 'DC-01'}, policy: {title: 'Group Policy Management', icon: 'props', run: admin(policy), on: id === 'DC-01'}, disks: {title: 'Disk Management', icon: 'server', run: admin(disks), on: id === 'FS-01'},
       hyperv: {title: 'Hyper-V Manager', icon: 'computer', run: admin(hyperv), on: manage.includes(id)}, backup: {title: 'Backup', icon: 'server', run: admin(backup), on: manage.includes(id)}, cloud: {title: 'Cloud portal', icon: 'cloud', run: admin(cloud), on: ['ADMIN', 'IT-MGR', 'NOC-02'].includes(id)}, monitoring: {title: 'Monitoring', icon: 'monitor', run: monitoring, on: ['NOC-01', 'NOC-02', 'ADMIN', 'IT-MGR'].includes(id)},
-      ...window.PrempehGatewayApps?.({...kit, management, ask, select, time, top, admin})
+      ...window.PrempehGatewayApps?.({...kit, management, ask, select, time, top, admin}),
+      ...window.PrempehFacilityApps?.({...kit, management, ask, select, time, top, admin})
     };
   };
 })();

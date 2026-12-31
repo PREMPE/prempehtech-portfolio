@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -65,6 +65,25 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 
 Limits: IPv4 only, no dynamic routing, no inbound port forwarding, and the tools work over the console cable, so the devices can be managed even when a rule or a lead is wrong. The log holds the last 100 connections made by ping, tracert, curl, ssh, the web browser and the connection test. DNS lookups follow the rules but are not logged.
 
+## Wi-Fi and battery backup tools
+
+`wireless.js` and `power.js` hold the logic, and `facility-apps.js` draws **Wireless** and **UPS Monitor** on ADMIN, IT-MGR, NOC-01 and NOC-02. Their checks also appear in Monitoring. Wi-Fi settings are saved with the other systems. The building owns the access points' locations, the battery and its history, and passes them in through `network()`:
+
+| Reading | Contents |
+| --- | --- |
+| `wireless` | `{locations: {'AP-01': 'lobby'}}`, using the room keys in `building.js`. Without it, both access points count as mounted, powered and on a trunk port. |
+| `ups` | `{installed, mains, wh, capacity, base, loads: {'DC-01': 120}, log}`. Without it, UPS Monitor says that no battery backup is reported. |
+
+`PrempehPower.status(ups, machines)` turns readings into load, source and minutes left. `PrempehPower.record(log, before, after, minute)` compares two of those and returns the history with anything new added. `minute` is the simulation's own clock. Pass a saved log through `PrempehPower.cleanLog()` when it is loaded.
+
+1. **A tagged network.** With AP-01 on an access port, the HR tablet is online and the visitor's phone is not. In Wireless, Devices, check the phone's connection. On SW-01, create VLAN 20 and make the access point's port a trunk that allows VLANs 1 and 20. Check again.
+2. **Roaming.** Move the HR tablet to Network operations. It changes to AP-02, or loses the signal if only AP-01 is mounted.
+3. **Channels.** Put AP-01's 2.4 GHz radio on channel 4 and scan Reception. Use Compare channels to find a better one.
+4. **Staff accounts.** Disable mokafor in Active Directory. The tablet can no longer join the staff network, and the visitor's phone still can.
+5. **Power cut.** Install the UPS, start a server, cut utility power and advance the time. Compare the load and run time, then read the event history and the outage summary.
+
+Limits: signal comes from distance, walls, power and three fixed neighbouring networks. Channels are 20 MHz wide, and there is no weather radar, roaming delay or interference from other equipment. The practice devices are not computers you can sign in to, and their addresses are not listed as DHCP leases.
+
 ## Known gaps
 
 - PowerShell, Event Viewer, roles and features, and Group Policy beyond the password and lockout rules are not included.
@@ -114,4 +133,4 @@ In **Build from scratch**, the floor plan lists the current equipment locations 
 2. Return to Reception and join the test client. Disconnect the AP to lose signal. Reconnect to restore it. Two APs are available, one per room. To relocate one, unplug the patch lead, disconnect the AP, remove the run and return it to stock.
 3. In the server room, install the UPS, start a server and cut utility power. Advance the simulation five minutes per click. The 300 Wh battery supports the server cabinet only. Load is 10 W plus 120 W for DC-01, 180 W for FS-01 and 240 W for VMH-01 when running. Restoring mains recharges at 120 W of simulated input. Restart servers manually after depletion.
 
-The wireless client tests its AP’s wired uplink. Radio propagation, roaming, authentication and desktop Wi-Fi adapters are outside this model.
+The test client in the room checks its AP’s wired uplink only. Signal, roaming and authentication are in the Wireless tool. Desktop Wi-Fi adapters are outside this model.

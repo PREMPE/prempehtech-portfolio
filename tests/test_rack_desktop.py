@@ -3,7 +3,7 @@ import functools, http.server, pathlib, threading, unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'desktop')
+SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'desktop')
 OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
   PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
 
@@ -55,6 +55,13 @@ class RackDesktopTests(unittest.TestCase):
         fw.get_by_role('button', name='New rule…').click(); form = p.get_by_role('dialog', name='New Rule'); form.get_by_label('Name:').fill('Block websites'); form.get_by_label('Action:').select_option('deny'); form.get_by_label('Service:').select_option('https'); form.get_by_label('Place above the other rules').check(); form.get_by_role('button', name='OK').click()
         expect(fw.locator('tbody tr').first).to_contain_text('Block websites'); box = browse(); expect(box.get_by_role('status')).to_contain_text('Block websites'); box.get_by_role('button', name='Close').last.click()
         fw.get_by_role('treeitem', name='Traffic log').click(); expect(fw.locator('tbody tr').first).to_contain_text('Denied'); self.load(); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); expect(self.launch('FW-01 Firewall').locator('tbody tr').first).to_contain_text('Block websites')
+
+    def test_wireless_settings_reach_devices_and_monitoring(self):
+        p = self.page; self.machine('ADMIN'); self.sign_in('Administrator', 'Training-Lab1'); wifi = self.launch('Wireless'); expect(wifi.locator('tbody tr')).to_have_count(4); wifi.get_by_role('treeitem', name='Devices').click(); phone = wifi.locator('tbody tr', has_text='Visitor’s phone'); expect(phone).to_contain_text('Online')
+        wifi.get_by_role('treeitem', name='Networks').click(); wifi.locator('tbody tr', has_text='PrempehTech-Guest').click(); wifi.get_by_role('button', name='Edit…').click(); form = p.get_by_role('dialog', name='Edit PrempehTech-Guest'); form.get_by_label('Password:').fill('Changed-Lab2'); form.get_by_role('button', name='OK').click()
+        wifi.get_by_role('treeitem', name='Devices').click(); expect(phone).to_contain_text('Not joined'); phone.click(); wifi.get_by_role('button', name='Check connection…').click(); expect(p.get_by_role('dialog', name='Connection check').get_by_role('status')).to_contain_text('password is wrong')
+        self.load(); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); wifi = self.launch('Wireless'); wifi.get_by_role('treeitem', name='Devices').click(); expect(wifi.locator('tbody tr', has_text='Visitor’s phone')).to_contain_text('Not joined')
+        p.evaluate('() => { window.PrempehDesktop.reset(); }'); expect(wifi.locator('tbody tr', has_text='Visitor’s phone')).to_contain_text('Online'); wifi.get_by_label('Close', exact=True).click(); expect(self.launch('UPS Monitor')).to_contain_text('no battery backup')
 
     def test_server_power_and_removal(self):
         p = self.page
