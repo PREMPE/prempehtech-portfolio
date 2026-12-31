@@ -8,7 +8,7 @@
   const fail = (code, message) => { throw new SystemError(code, message); }, copy = v => JSON.parse(JSON.stringify(v));
 
   /* ---------- fixed facts ---------- */
-  const SERVICES = Object.freeze({any: 'Any', icmp: 'Ping (ICMP)', dns: 'DNS (port 53)', http: 'Web (TCP 80)', https: 'Secure web (TCP 443)', ssh: 'SSH (TCP 22)', smb: 'File sharing (TCP 445)'});
+  const SERVICES = Object.freeze({any: 'Any', icmp: 'Ping (ICMP)', dns: 'DNS (port 53)', http: 'Web (TCP 80)', https: 'Secure web (TCP 443)', ssh: 'SSH (TCP 22)', smb: 'File sharing (TCP 445)', print: 'Printing (TCP 9100)'});
   const ZONES = Object.freeze({staff: 'Staff', guest: 'Guest', outside: 'Outside'});
   // `lead` is the physical link each interface depends on.
   const DEVICES = Object.freeze({

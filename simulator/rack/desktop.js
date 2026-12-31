@@ -9,17 +9,12 @@
 
   /* ---------- saved state ---------- */
   let dir = null, sys = null; const watchers = new Set();
-  function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (key === SYSTEMS && saved?.machines) {
-    const missing = ['FIN-01','SALES-01','OTT-01'].filter(id => !Object.hasOwn(saved.machines, id));
-    if (missing.length) {
-      const initial = create();
-      for (const id of missing) saved.machines[id] = initial.machines[id];
-    }
-  }
+  function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (key === SYSTEMS && saved?.machines) S.upgrade(saved); // Older saves know fewer machines.
   if (saved && valid(saved)) return key === KEY ? D.expand(saved) : saved; } catch { /* start fresh */ } return create(); }
-  function commit(nextSys, nextDir = dir) {
+  /** `quiet` saves without redrawing every window. It is for changes that come from time passing. */
+  function commit(nextSys, nextDir = dir, quiet = false) {
     const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
-    try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (moved || changed) watchers.forEach(f => f());
+    try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (!quiet && (moved || changed)) watchers.forEach(f => f());
   }
   function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(S.create(d), d); }
 
@@ -47,6 +42,7 @@
     home: [['#fff', 'M2 3h5v4.500H2zM8 3h6v4.500H8zM2 8.500h5V13H2zM8 8.500h6V13H8z']],
     back: [['#2a6fb8', 'M9.500 3L4 8l5.500 5V9.700H13V6.300H9.500z']], next: [['#2a6fb8', 'M6.500 3L12 8l-5.500 5V9.700H3V6.300h3.500z']], up: [['#d9a62e', 'M1 5h5l1.500 1.500H15V14H1z'], ['#2f8f46', 'M8 1l3.500 4H9.200v4H6.800V5H4.500z']], refresh: [['#2f8f46', 'M8 2.500a5.500 5.500 0 1 0 5.500 5.500h-2A3.500 3.500 0 1 1 8 4.500V7l4-3.500L8 0z']], find: [['#6b7c8d', 'M6.500 1.500a5 5 0 1 1 0 10a5 5 0 0 1 0-10zm0 1.800a3.200 3.200 0 1 0 0 6.400a3.200 3.200 0 0 0 0-6.400zM10 9l5 5-1.500 1.500-5-5z']], props: [['#fff', 'M3 1h10v14H3z'], ['#6b7c8d', 'M3 1h10v14H3zM4 2v12h8V2zM5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z']], error: [['#c42b1c', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M5.500 4.500l2.500 2.500 2.500-2.500 1 1L9 8l2.500 2.500-1 1L8 9l-2.500 2.500-1-1L7 8 4.500 5.500z']], info: [['#0f6cbd', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M7.200 4h1.600v1.600H7.200zM7.200 6.800h1.600V12H7.200z']], warn: [['#f7c325', 'M8 1l7.500 14H.5z'], ['#222', 'M7.200 5.500h1.600V10H7.200zM7.200 11.300h1.600v1.600H7.200z']], gear: [['#6b7c8d', 'M6.800 1h2.400l.4 2 1.600.7 1.700-1.200 1.700 1.700-1.200 1.700.7 1.600 2 .4v2.400l-2 .4-.7 1.600 1.200 1.700-1.700 1.700-1.700-1.200-1.600.7-.4 2H6.800l-.4-2-1.600-.7-1.700 1.200-1.700-1.700 1.200-1.700-.7-1.600-2-.4V7.900l2-.4.7-1.600-1.200-1.700 1.700-1.700 1.700 1.200 1.600-.7zM8 6a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5z']], monitor: [['#44566a', 'M1 2h14v10H1zM5 13h6v1.500H5z'], ['#0d2233', 'M2 3h12v8H2z'], ['#59d98e', 'M2.500 7.500h2.500l1.200-3 2 5 1.300-3 .6 1h3.400v1h-4l-.9-1-1.500 3.500-2-4.800-.6 2.300H2.500z']], cloud: [['#4b9be0', 'M4 13a3.300 3.300 0 0 1-.3-6.500A4.500 4.500 0 0 1 12.300 6 3.500 3.500 0 0 1 12 13z']], task: [['#f2b632', 'M2 3h12v11H2z'], ['#fff', 'M3 5h10v8H3z'], ['#2f8f46', 'M4.500 9l1.300-1.300 1.700 1.700 3.200-3.400L12 7.300 7.500 12z']],
     signal: [['#2a6fb8', 'M1 11h2.500v4H1zM5 8h2.500v7H5zM9 5h2.500v10H9zM13 1.500h2.500V15H13z']], battery: [['#44566a', 'M1 4h12v8H1zM13.500 6.300H15v3.400h-1.500z'], ['#fff', 'M2.300 5.300h9.400v5.400H2.300z'], ['#2f8f46', 'M3 6h6v4H3z']],
+    printer: [['#6b7c8d', 'M4 1h8v4H4z'], ['#44566a', 'M1 5h14v7H1z'], ['#fff', 'M5 2h6v3H5zM4 9h8v6H4z'], ['#6b7c8d', 'M5.200 10.500h5.600v.9H5.200zM5.200 12.500h5.600v.9H5.200z'], ['#59d98e', 'M12 6.300h1.600v1.200H12z']],
     person: [['#dfe7ef', 'M1 16c0-5 3-7 7-7s7 2 7 7z'], ['#dfe7ef', 'M8 1a3.700 3.700 0 1 1 0 7.400A3.700 3.700 0 0 1 8 1z']]
   };
   function icon(name, size = 16, off = false) {
@@ -65,7 +61,7 @@
     link.onload = link.onerror = () => { screen.style.visibility = ''; screen.querySelector('[data-focus]')?.focus(); };
     shadow.append(link, screen); root.replaceChildren(host);
     let account = null, token = null, windows = [], depth = 10, menu = null, alive = true, onChange = () => {};
-    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); windows.forEach(w => w.live?.()); }, 1000);
+    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); if (window.PrempehPrinting) commit(window.PrempehPrinting.advance(sys, net()), dir, true); windows.forEach(w => w.live?.()); }, 1000);
     const small = () => screen.clientWidth < 640;
     function stop() { if (!alive) return; alive = false; clearInterval(timer); watchers.delete(changed); }
     function changed() { if (alive) onChange(); }
@@ -301,5 +297,9 @@
     const current = sys ?? load(SYSTEMS, S.valid, () => S.create());
     return S.zoneOnline(current, zone, snapshot);
   }
-  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline});
+  /** What a printer's own panel shows: {pages, state, message, waiting}. Also lets waiting documents print while no screen is open. */
+  function printer(id, snapshot = null) {
+    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => S.create(dir)); } commit(window.PrempehPrinting.advance(sys, snapshot), dir, true); return window.PrempehPrinting.panel(sys, snapshot, id);
+  }
+  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer});
 })();

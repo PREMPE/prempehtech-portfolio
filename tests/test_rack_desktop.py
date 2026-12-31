@@ -3,7 +3,7 @@ import functools, http.server, pathlib, threading, unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'connection', 'desktop')
+SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'connection', 'printing', 'desktop')
 OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
   PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
 
@@ -67,6 +67,20 @@ class RackDesktopTests(unittest.TestCase):
         p = self.page; self.edit("sys = S.setService(S.release(sys, 'FIN-01'), 'DC-01', 'DHCP', false)"); self.machine('FIN-01'); self.sign_in('.\\localadmin', 'Training-Local1'); tool = self.launch('Connection Troubleshooter'); expect(tool.get_by_role('status')).to_contain_text('ip address'); tool.get_by_role('button', name='Renew the address').click(); expect(tool).to_contain_text('No DHCP server answered.')
         tool.get_by_role('button', name='Report to IT…').click(); form = p.get_by_role('dialog', name='Report to IT'); form.get_by_label('What is wrong?').fill('The shared folder will not open'); form.get_by_role('button', name='Send').click(); expect(tool.get_by_role('button', name='Reported to IT')).to_be_disabled()
         self.load(); self.edit("sys = S.setService(sys, 'DC-01', 'DHCP', true)"); self.machine('NOC-01'); self.sign_in('Administrator', 'Training-Lab1'); desk = self.launch('Help Desk'); row = desk.locator('tbody tr', has_text='FIN-01'); expect(row).to_contain_text('The shared folder will not open'); expect(row).to_contain_text('Working now'); row.dblclick(); expect(p.get_by_role('dialog', name='Report 1: FIN-01')).to_contain_text('SALES-01'); p.keyboard.press('Escape'); row.click(); desk.get_by_role('button', name='Close report').click(); expect(desk).to_contain_text('No open reports.')
+
+    def test_printer_setup_and_spooler_recovery(self):
+        p = self.page; self.machine('ADMIN'); self.sign_in('Administrator', 'Training-Lab1'); tool = self.launch('Print Management'); expect(tool.locator('tbody tr')).to_have_count(1)
+        tool.get_by_role('treeitem', name='Drivers').click(); tool.get_by_role('button', name='Add driver…').click(); p.get_by_role('dialog', name='Add Driver').get_by_role('button', name='Install').click(); expect(tool.locator('tbody')).to_contain_text('Office Color PS'); tool.get_by_role('treeitem', name='Printers').click(); tool.get_by_role('button', name='New printer…').click()
+        form = p.get_by_role('dialog', name='New Printer'); form.get_by_label('Name:', exact=True).fill('Front-Color'); form.get_by_label('Port:').fill('prn-02'); form.get_by_label('Driver:').select_option('color'); form.get_by_role('button', name='OK').click(); expect(tool.locator('tbody tr', has_text='Front-Color')).to_contain_text('Ready')
+        def staff():
+            self.load(); self.machine('HR-03'); self.sign_in('mokafor', 'Welcome-Lab1'); return self.launch('Printers')
+        mine = staff(); mine.get_by_role('button', name='Add printer…').click(); box = p.get_by_role('dialog', name='Add Printer'); box.get_by_label('Printers on FS-01:').select_option('Front-Color'); box.get_by_role('button', name='Add', exact=True).click(); row = mine.locator('tbody tr', has_text='Front-Color'); row.click(); mine.get_by_role('button', name='Print test page').click(); p.get_by_role('button', name='OK').click()
+        mine.get_by_role('treeitem', name='Finished documents').click(); expect(mine.locator('tbody tr', has_text='Test page')).to_contain_text('Printed')
+        self.load(); self.edit("const f = S.FAULTS.find(x => x.id === 'print-stuck'); [sys, dir] = f.make(sys, dir)"); self.machine('FS-01', 'server'); self.sign_in('Administrator', 'Training-Lab1'); tool = self.launch('Print Management'); expect(tool.locator('tbody tr', has_text='HR-Laser')).to_contain_text('document stuck')
+        tool.get_by_role('treeitem', name='Spool folder').click(); bad = tool.locator('tbody tr', has_text='damaged'); bad.click(); tool.get_by_role('button', name='Delete file').click(); expect(p.get_by_text('The file is open in Print Spooler')).to_be_visible(); p.get_by_role('button', name='OK').click()
+        prompt = self.launch('Command Prompt'); line = prompt.get_by_label('Command')
+        for command in ['net stop spooler', r'del C:\Windows\System32\spool\PRINTERS\00002.SPL', 'net start spooler']: line.fill(command); line.press('Enter')
+        expect(prompt).to_contain_text('started successfully'); prompt.get_by_label('Close', exact=True).click(); expect(bad).to_have_count(0); tool.get_by_role('treeitem', name='History').click(); expect(tool.locator('tbody tr', has_text='Interview schedule')).to_contain_text('Printed')
 
     def test_server_power_and_removal(self):
         p = self.page

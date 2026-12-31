@@ -10,7 +10,7 @@ const fresh = (net = null) => Object.keys(IDS).reduce((s, id) => S.boot(s, id, n
 
 test('every computer passes when nothing is wrong, and checking changes nothing', () => {
   const net = building(), sys = fresh(net), before = JSON.stringify([sys, net]); for (const id of Object.keys(IDS)) assert.equal(N.diagnose(sys, net, id).code, 'ok', id); const plain = ['KIOSK', 'HR-01'].reduce((s, id) => S.boot(s, id, null), S.create()); for (const id of Object.values(N.AREAS).flat()) assert.equal(N.diagnose(S.boot(plain, id, null), null, id).code, 'ok', id);
-  assert.ok(!N.diagnose(plain, null, 'KIOSK').steps.some(s => s.id === 'domain'), 'guest computers have no company sign-in'); assert.equal(JSON.stringify([sys, net]), before); assert.deepEqual(Object.values(N.AREAS).flat().sort(), Object.keys(sys.machines).filter(m => m !== 'LNX-01').sort(), 'every machine has an area');
+  assert.ok(!N.diagnose(plain, null, 'KIOSK').steps.some(s => s.id === 'domain'), 'guest computers have no company sign-in'); assert.equal(JSON.stringify([sys, net]), before); assert.deepEqual(Object.values(N.AREAS).flat().sort(), Object.keys(sys.machines).filter(m => /^Windows/.test(sys.machines[m].os)).sort(), 'every computer has an area');
 });
 test('no link, a link that leads nowhere, and a disabled adapter are told apart', () => {
   const good = building(), sys = fresh(good), pulled = building(['FIN-01']), lost = building([], {'sw-01/1': {accessVlan: 99}}); assert.equal(N.diagnose(sys, pulled, 'FIN-01').code, 'link'); assert.equal(S.present(sys, 'FIN-01', pulled), null); assert.match(run(sys, pulled, 'FIN-01', 'ipconfig').output, /Media disconnected/);

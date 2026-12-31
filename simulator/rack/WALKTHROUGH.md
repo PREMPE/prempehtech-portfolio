@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -98,6 +98,26 @@ Network Connections can release and renew the address, and shows when the lease 
 1. Open the Finance repair ticket. On FIN-01, run the troubleshooter and report the problem.
 2. On ADMIN, open the report in Help Desk. SALES-01 has no link either, so look for something they share.
 3. Repair it, then check that the report shows **Working now** and close it.
+
+## Printers
+
+`printing.js` adds **Printers** on every Windows machine except DC-01, and **Print Management** on FS-01, ADMIN and IT-MGR. Notepad can print. FS-01 is the print server, and every Windows computer has a Print Spooler service of its own. PRN-01 (10.20.10.31, mono) starts with a shared queue, HR-Laser. PRN-02 (10.20.10.32, color) has no queue yet.
+
+The printers are machines without a desktop, so `machines` and `hosts` in `network()` work for them as for a PC. The building may also pass `printers`:
+
+```js
+printers: {'PRN-01': {room: 'hr', jam: false, paper: {sheets: 250, at: 0}, toner: {pages: 1500, at: 0}}}
+```
+
+`at` is the printer's page counter when the tray was filled or the cartridge changed. Anything left out counts as fine and never runs out. `PrempehDesktop.printer(id, network())` returns `{pages, state, message, waiting}`, where `state` is `ready`, `printing`, `offline`, `jam`, `paper` or `toner`. Calling it also lets waiting documents print while no screen is open. A page takes 1.5 seconds.
+
+1. **Setup.** On ADMIN, open Print Management. Under Drivers, add Office Color PS. Under Printers, make a printer named Front-Color with port `prn-02` and that driver. Use Check port, then print a test page.
+2. **Adding it.** On HR-03, sign in as mokafor, open Printers and add Front-Color. Print a file from Notepad and look under Finished documents.
+3. **Wrong driver.** Change the driver to Office Mono PCL6 and print again. The document prints, but nobody can read it.
+4. **Permissions.** In Permissions for HR-Laser, remove Everyone and allow HR-Staff to print. Sign in on HR-03 as dreyes, who cannot add it until a member of HR-Staff.
+5. **A stuck document.** Start practice faults in Monitoring until the HR printer is blocked. Stop the spooler on FS-01, delete only the damaged file from the spool folder, and start it again. In Command Prompt that is `net stop spooler`, `del C:\Windows\System32\spool\PRINTERS\00001.SPL` and `net start spooler`.
+
+Limits: people connect through FS-01, not straight to a printer's address. There are no printer pools, paper sizes or print previews, and only practice faults make a damaged document.
 
 ## Known gaps
 

@@ -24,7 +24,8 @@
       }
       draw(true); w = windowed({app, title, icon: ic, width, height, refresh: () => draw(true), live: live ? () => draw() : null, body: h('div', {class: 'mmc'}, h('div', {class: 'menubar'}, menuButton('File', () => [['Exit', () => w.close()]]), menuButton('Action', items), menuButton('View', () => [['Refresh', () => draw(true)]]), menuButton('Help', () => [['About this tool', () => alertBox('Help', help, 'info', w)]])), bar, h('div', {class: 'split narrow'}, tree, main), status)}); return w;
     }
-    const top = () => kit.top(), connection = window.PrempehConnectionApps?.({...kit, management, ask, time, top, admin: run => () => kit.token().admin ? run() : alertBox('User Account Control', 'This tool needs an administrator. Sign out, then sign in as Administrator.', 'error')});
+    const top = () => kit.top(), admin = run => () => kit.token().admin ? run() : alertBox('User Account Control', 'This tool needs an administrator. Sign out, then sign in as Administrator.', 'error');
+    const more = {...kit, management, ask, select, time, top, admin, nameOf}, connection = window.PrempehConnectionApps?.(more), printing = window.PrempehPrintApps?.(more);
 
     /* ---------- services ---------- */
     function services() {
@@ -92,7 +93,7 @@
     }
     function notepad(f, share, owner) {
       let text; try { text = S.readFile(sys(), f.id, kit.token(), share); } catch (err) { if (!(err instanceof S.SystemError)) throw err; return alertBox('Notepad', `${f.name}\n${err.message}`, 'error', owner); } const area = h('textarea', {'aria-label': f.name, spellcheck: false, 'data-focus': true}); area.value = text;
-      const save = h('button', {onclick: () => { if (share) { const r = S.openShare(sys(), id, share, kit.token(), net()); kit.commit(r.sys); if (!r.ok) return alertBox('Notepad', r.message, 'error', w); } if (act(w, () => S.writeFile(sys(), f.id, area.value, kit.token(), share), 'Notepad')) said.textContent = 'Saved'; }}, 'Save'), said = h('span', {role: 'status'}); area.oninput = () => { said.textContent = 'Not saved'; }; const w = windowed({app: `note-${f.id}`, title: `${f.name} - Notepad`, icon: 'props', width: 560, height: 380, body: h('div', {class: 'notepad'}, h('div', {class: 'toolbar words'}, save, said), area)});
+      const save = h('button', {onclick: () => { if (share) { const r = S.openShare(sys(), id, share, kit.token(), net()); kit.commit(r.sys); if (!r.ok) return alertBox('Notepad', r.message, 'error', w); } if (act(w, () => S.writeFile(sys(), f.id, area.value, kit.token(), share), 'Notepad')) said.textContent = 'Saved'; }}, 'Save'), said = h('span', {role: 'status'}); area.oninput = () => { said.textContent = 'Not saved'; }; const w = windowed({app: `note-${f.id}`, title: `${f.name} - Notepad`, icon: 'props', width: 560, height: 380, body: h('div', {class: 'notepad'}, h('div', {class: 'toolbar words'}, save, printing && h('button', {onclick: () => printing.box(f.name, area.value, w)}, 'Print…'), said), area)});
     }
     /** Properties of a file or folder: who can do what, and why. Permissions can be changed on FS-01 by an administrator. */
     function permissions(f, owner, share) {
@@ -137,7 +138,7 @@
 
     /* ---------- monitoring ---------- */
     function monitoring() {
-      const all = () => [...S.monitor(sys(), dir(), net()), ...(window.PrempehFacilityApps?.checks(sys(), dir(), net()) ?? [])], css = {OK: 'ok', Warning: 'warn', Critical: 'bad'}, order = {Critical: 0, Warning: 1, OK: 2}, rows = list => list.map(c => ({key: c.id, icon: 'computer', state: css[c.state], cells: [c.system, c.check, c.state + (c.acknowledged ? ' (acknowledged)' : ''), c.detail], actions: c.state === 'OK' ? [] : [['Acknowledge', () => act(top(), () => S.acknowledge(sys(), c.id, c.state)), c.acknowledged]]}));
+      const all = () => [...S.monitor(sys(), dir(), net()), ...(window.PrempehFacilityApps?.checks(sys(), dir(), net()) ?? []), ...(window.PrempehPrinting?.checks(sys(), net()) ?? [])], css = {OK: 'ok', Warning: 'warn', Critical: 'bad'}, order = {Critical: 0, Warning: 1, OK: 2}, rows = list => list.map(c => ({key: c.id, icon: 'computer', state: css[c.state], cells: [c.system, c.check, c.state + (c.acknowledged ? ' (acknowledged)' : ''), c.detail], actions: c.state === 'OK' ? [] : [['Acknowledge', () => act(top(), () => S.acknowledge(sys(), c.id, c.state)), c.acknowledged]]}));
       function practice() {
         const f = S.faultOf(sys()), start = () => { try { const r = S.breakSomething(sys(), dir(), net(), Math.random()); kit.commit(r.sys, r.dir); } catch (err) { if (!(err instanceof S.SystemError)) throw err; alertBox('Practice', err.message, 'info', top()); } };
         if (!f) return h('div', {class: 'practice'}, h('h2', {}, 'Practice fixing a fault'), h('p', {}, 'Something in the company stops working, and a colleague tells you what they see. Find the cause, fix it, and come back here to check.'), h('button', {class: 'big', onclick: start}, 'Start a practice fault')); const done = S.faultFixed(sys(), dir(), net()), mins = Math.max(1, Math.round((Date.now() - sys().fault.started) / 60000));
@@ -182,14 +183,14 @@
     }
 
     /* Which tools each machine has. Management tools need an administrator, as on a real computer. */
-    const manage = ['ADMIN', 'IT-MGR', 'VMH-01'], admin = run => () => kit.token().admin ? run() : alertBox('User Account Control', 'This tool needs an administrator. Sign out, then sign in as Administrator.', 'error');
+    const manage = ['ADMIN', 'IT-MGR', 'VMH-01'];
     return {
       files: {title: 'File Explorer', icon: 'container', run: explorer, on: true}, browser: {title: 'Web browser', icon: 'domain', run: browser, on: !kit.server}, adapter: {title: 'Network Connections', icon: 'computer', run: adapter, on: true}, cmd: {title: 'Command Prompt', icon: 'cmd', run: () => shell(), on: true},
-      services: {title: 'Services', icon: 'gear', run: admin(services), on: kit.server}, dns: {title: 'DNS', icon: 'domain', run: admin(dns), on: id === 'DC-01'}, dhcp: {title: 'DHCP', icon: 'server', run: admin(dhcp), on: id === 'DC-01'}, policy: {title: 'Group Policy Management', icon: 'props', run: admin(policy), on: id === 'DC-01'}, disks: {title: 'Disk Management', icon: 'server', run: admin(disks), on: id === 'FS-01'},
+      services: {title: 'Services', icon: 'gear', run: admin(services), on: true}, dns: {title: 'DNS', icon: 'domain', run: admin(dns), on: id === 'DC-01'}, dhcp: {title: 'DHCP', icon: 'server', run: admin(dhcp), on: id === 'DC-01'}, policy: {title: 'Group Policy Management', icon: 'props', run: admin(policy), on: id === 'DC-01'}, disks: {title: 'Disk Management', icon: 'server', run: admin(disks), on: id === 'FS-01'},
       hyperv: {title: 'Hyper-V Manager', icon: 'computer', run: admin(hyperv), on: manage.includes(id)}, backup: {title: 'Backup', icon: 'server', run: admin(backup), on: manage.includes(id)}, cloud: {title: 'Cloud portal', icon: 'cloud', run: admin(cloud), on: ['ADMIN', 'IT-MGR', 'NOC-02'].includes(id)}, monitoring: {title: 'Monitoring', icon: 'monitor', run: monitoring, on: ['NOC-01', 'NOC-02', 'ADMIN', 'IT-MGR'].includes(id)},
-      ...connection,
-      ...window.PrempehGatewayApps?.({...kit, management, ask, select, time, top, admin}),
-      ...window.PrempehFacilityApps?.({...kit, management, ask, select, time, top, admin})
+      ...connection, ...printing?.apps,
+      ...window.PrempehGatewayApps?.(more),
+      ...window.PrempehFacilityApps?.(more)
     };
   };
 })();
