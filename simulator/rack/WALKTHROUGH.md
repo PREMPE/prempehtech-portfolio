@@ -49,7 +49,7 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 - DHCP leases do not expire by themselves, and DNS answers stay cached until `ipconfig /flushdns`.
 - VLANs 1 and 10 lead to the staff network and VLAN 20 to the guest network. A PC in any other VLAN has a link but gets no address.
 - Files hold plain text. Linux has a fixed set of commands, listed by `help`.
-- VMH-01 is managed from ADMIN and IT-MGR. It can be opened directly once the building has a place for it.
+- VMH-01 is managed from ADMIN, IT-MGR or its own console in the server room.
 - Practice faults and their checks run in the browser, so they are for learning only. Do not use them for ranked play or prizes.
 
 ## Build from scratch
