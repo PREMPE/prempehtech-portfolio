@@ -427,7 +427,7 @@ function dispatchAction(action, value) {
       return;
     }
     if (freeBuild && action.startsWith("plant-")) {
-      plantAction(action.slice(6), value);
+      withPowerLog(() => plantAction(action.slice(6), value));
       render();
       return;
     }
@@ -450,7 +450,7 @@ function dispatchAction(action, value) {
       freeBuild &&
       ["install", "choose", "feed", "cord", "boot", "unmount"].includes(action)
     ) {
-      cabinetAction(action, value);
+      withPowerLog(() => cabinetAction(action, value));
       render();
       return;
     }

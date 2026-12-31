@@ -275,4 +275,26 @@ class RackDesktopTests(unittest.TestCase):
         click('sw-01/3')
         expect(p.locator('aside h1')).to_have_text('Service restored')
 
+    def test_build_facility_readings(self):
+        p = self.page
+        p.goto(p.url + '?build')
+        def click(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        click('Remote site · Ottawa branch')
+        click('Mount AP-01')
+        p.select_option('nav select', value='room')
+        for action in ['Install UPS', 'Cut utility power', 'Advance 5 minutes']:
+            click(action)
+        p.reload()
+        click('ADMIN')
+        self.sign_in(r'.\localadmin', 'Training-Local1')
+        monitor = self.launch('UPS Monitor')
+        expect(monitor.locator('tr', has_text='Server cabinet runs on')).to_contain_text('Battery')
+        monitor.get_by_role('treeitem', name='Outages').click()
+        expect(monitor).to_contain_text('Still on battery')
+        monitor.get_by_label('Close', exact=True).click()
+        wifi = self.launch('Wireless')
+        expect(wifi.locator('tbody tr')).to_have_count(2)
+        expect(wifi.locator('tbody')).to_contain_text('Ottawa')
+
 if __name__ == '__main__': unittest.main()

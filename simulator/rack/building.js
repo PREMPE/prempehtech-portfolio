@@ -77,6 +77,8 @@ function network() {
   if (freeBuild) {
     snapshot.edge = edgeStatus();
     snapshot.hosts = { ...hostIds };
+    snapshot.wireless = { locations: { ...plant.locations } };
+    snapshot.ups = upsReadings();
     snapshot.cables = snapshot.cables.filter((c) =>
       [c.a, c.b].every(
         (port) => state.ports[port] || liveRun(port.split("/")[0]),

@@ -1,6 +1,14 @@
 "use strict";
 const radios = ["AP-01", "AP-02"];
-const plant = { locations: {}, client: null, ups: false, mains: true, wh: 300 };
+const plant = {
+  locations: {},
+  client: null,
+  ups: false,
+  mains: true,
+  wh: 300,
+  minute: 0,
+  log: [],
+};
 let traceId = "HR-01";
 function restorePlant(saved) {
   const old = saved?.plant;
@@ -8,6 +16,8 @@ function restorePlant(saved) {
     plant.ups = old.ups === true;
     plant.mains = old.mains !== false;
     if (Number.isFinite(old.wh)) plant.wh = Math.max(0, Math.min(300, old.wh));
+    plant.minute = Number.isFinite(old.minute) ? Math.max(0, old.minute) : 0;
+    plant.log = PrempehPower.cleanLog(old.log);
     for (const id of radios) {
       const room = old.locations?.[id];
       if (
@@ -24,15 +34,29 @@ function restorePlant(saved) {
 function cabinetSupply() {
   return plant.mains || (plant.ups && plant.wh > 0);
 }
+const serverWatts = { "DC-01": 120, "FS-01": 180, "VMH-01": 240 };
+function upsReadings() {
+  return {
+    installed: plant.ups,
+    mains: plant.mains,
+    wh: plant.wh,
+    capacity: 300,
+    base: 10,
+    loads: { ...serverWatts },
+    log: plant.log,
+  };
+}
+// Run a change to the power or the servers, then add what happened to the UPS history.
+function withPowerLog(change) {
+  const read = () => PrempehPower.status(upsReadings(), { ...powerById });
+  const before = read();
+  change();
+  plant.log = PrempehPower.record(plant.log, before, read(), plant.minute);
+}
 function watts() {
   return (
     10 +
-    serverIds.reduce(
-      (w, id) =>
-        w +
-        (powerById[id] ? { "DC-01": 120, "FS-01": 180, "VMH-01": 240 }[id] : 0),
-      0,
-    )
+    serverIds.reduce((w, id) => w + (powerById[id] ? serverWatts[id] : 0), 0)
   );
 }
 function plantAction(action, value) {
@@ -44,6 +68,7 @@ function plantAction(action, value) {
       plant.mains = !plant.mains;
       break;
     case "time":
+      plant.minute += 5;
       if (plant.ups)
         plant.wh = Math.min(
           300,
