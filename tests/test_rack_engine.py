@@ -1,11 +1,14 @@
-"""Run the rack engine's Node checks as part of the normal suite."""
+"""Run the rack engine and command-line Node checks as part of the normal suite."""
 import pathlib, subprocess, unittest
 
 class RackEngineTests(unittest.TestCase):
-    def test_engine(self):
-        script = pathlib.Path(__file__).with_name('rack_engine_checks.js')
+    def check(self, name):
+        script = pathlib.Path(__file__).with_name(name)
         result = subprocess.run(['node', '--test', str(script)], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_engine(self): self.check('rack_engine_checks.js')
+    def test_command_line(self): self.check('rack_cli_checks.js')
 
 if __name__ == '__main__':
     unittest.main()
