@@ -8,6 +8,8 @@ const hosts = ["staff-a", "staff-b", "guest-a", "guest-b"];
 const rooms = Object.fromEntries(
   Object.entries(building).map(([id, r]) => [id, r.name]),
 );
+let powerById = {},
+  testedState = null;
 let state = E.createState(),
   stage = "new",
   page = "plan",
@@ -17,16 +19,24 @@ const sessions = {},
   historyText = {};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
-  if (saved) {
+  if (saved && ["new", "active", "closed"].includes(saved.stage)) {
     E.check(saved.state);
     state = saved.state;
     stage = saved.stage;
-    page = saved.stage === "new" ? "plan" : saved.page;
+    powerById = saved.powerById ?? {};
+    page =
+      saved.stage === "new" ||
+      ![...Object.keys(rooms), "plan", "rack", "terminal"].includes(saved.page)
+        ? "plan"
+        : saved.page;
   }
 } catch {}
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ state, stage, page }));
+    localStorage.setItem(
+      key,
+      JSON.stringify({ state, stage, page, powerById }),
+    );
   } catch {
     message(
       "Browser storage unavailable. Progress lasts for this session only.",
@@ -45,7 +55,13 @@ function btn(label, action, value = "", cls = "") {
   return b;
 }
 function goals() {
-  const result = E.check(state);
+  const result = E.check(onlineNetwork());
+  const tested = stage === "closed" || testedState === state;
+  if (!tested)
+    for (const goal of result.goals.slice(2)) {
+      goal.done = false;
+      goal.title += " · Test in HR";
+    }
   $("#status").textContent =
     stage === "closed"
       ? "CLOSED"
@@ -92,7 +108,7 @@ function render() {
     const scene = document.createElement("div");
     scene.className = "scene";
     const photo = new Image();
-    photo.src = page + ".png";
+    photo.src = page + ".webp";
     photo.alt = rooms[page];
     scene.append(photo);
     view.append(scene);
@@ -154,7 +170,7 @@ function render() {
                 " ↔ " +
                 c.b +
                 " • " +
-                (E.linkUp(state, c.a) ? "Up" : "Down"),
+                (E.linkUp(onlineNetwork(), c.a) ? "Up" : "Down"),
             )
             .join("  |  ")
         : "No physical links in the practice rack.";
@@ -231,7 +247,7 @@ function rack(panel) {
         key,
         "port" +
           (used ? " used" : "") +
-          (E.linkUp(state, key) ? " up" : "") +
+          (E.linkUp(onlineNetwork(), key) ? " up" : "") +
           (selected === key ? " selected" : ""),
       );
       b.style.left = (100 * p.x) / model.face.width + "%";
@@ -261,7 +277,14 @@ function rack(panel) {
   panel.append(controls);
   for (const id of switches)
     if (state.devices[id].unit)
-      controls.append(btn("Remove " + id, "remove", id));
+      controls.append(
+        btn("Remove " + id, "remove", id),
+        btn(
+          (state.devices[id].power ? "Power off " : "Power on ") + id,
+          "switch-power",
+          id,
+        ),
+      );
 }
 function terminal(panel) {
   for (const id of switches)
@@ -270,6 +293,10 @@ function terminal(panel) {
     );
   if (!state.devices[device].unit) {
     panel.append(" Mount this switch first.");
+    return;
+  }
+  if (!state.devices[device].power) {
+    panel.append(" Switch is off. Restore power in the rack.");
     return;
   }
   sessions[device] ??= C.open(device);
@@ -336,6 +363,13 @@ document.addEventListener("click", (e) => {
       return;
     }
     b.closest("dialog")?.close();
+    if (action === "machine-power" && stage !== "closed") {
+      powerById[value] = powerById[value] === false;
+      testedState = null;
+      render();
+      openMachine(value);
+      return;
+    }
     if (action === "go" && (rooms[value] || value === "plan")) page = value;
     else if (action === "accept") {
       stage = "active";
@@ -348,7 +382,10 @@ document.addEventListener("click", (e) => {
       );
       return;
     } else if (action === "go") page = value;
-    else if (action === "mount") {
+    else if (action === "switch-power") {
+      state = E.setPower(state, value, !state.devices[value].power);
+      delete sessions[value];
+    } else if (action === "mount") {
       const [id, u] = value.split(":");
       state = E.mount(state, id, Number(u));
     } else if (action === "remove") state = E.unmount(state, value);
@@ -365,7 +402,8 @@ document.addEventListener("click", (e) => {
         return;
       }
     } else if (action === "test") {
-      const result = E.check(state);
+      const result = E.check(onlineNetwork());
+      testedState = state;
       if (result.solved) {
         stage = "closed";
         message(
@@ -431,14 +469,35 @@ function drawCables(rails, model) {
       " " +
       endY;
     for (const [stroke, size] of [
-      ["#091422", 4],
-      [color, 2.6],
+      ["#091422", 4.2],
+      [color, 3.2],
+      ["#ffffff55", 0.8],
     ]) {
       const path = document.createElementNS(ns, "path");
       path.setAttribute("d", d);
       path.setAttribute("stroke", stroke);
       path.setAttribute("stroke-width", size);
       svg.append(path);
+    }
+    for (const [px, py] of trunk
+      ? [
+          [x, y],
+          [endX, endY],
+        ]
+      : [[x, y]]) {
+      const plug = document.createElementNS(ns, "rect");
+      for (const [attr, val] of Object.entries({
+        x: px - 4,
+        y: py - 2,
+        width: 8,
+        height: 7,
+        rx: 1,
+        fill: color,
+        stroke: "#101722",
+        "stroke-width": 0.7,
+      }))
+        plug.setAttribute(attr, val);
+      svg.append(plug);
     }
   }
   rails.append(svg);

@@ -46,7 +46,7 @@ function floorPlan(view) {
   const map = document.createElement("div");
   map.className = "floor";
   const image = new Image();
-  image.src = "plan.png";
+  image.src = "plan.webp";
   image.alt = "Headquarters • six rooms along a central corridor";
   map.append(image);
   for (const [key, room] of Object.entries(building)) {
@@ -61,7 +61,31 @@ function floorPlan(view) {
     "Select a room to explore its equipment. Start ticket #1042 in the IT manager’s office.";
   view.append(map, hint);
 }
+const hostIds = {
+  "HR-01": "staff-a",
+  "HR-02": "staff-b",
+  KIOSK: "guest-a",
+  "TECH-02": "guest-b",
+};
+function network() {
+  const snapshot = structuredClone(state);
+  for (const [id, host] of Object.entries(hostIds))
+    snapshot.devices[host].power = powerById[id] !== false;
+  return snapshot;
+}
+// Keep physical cables in the rack even when a powered-down PC cannot forward traffic.
+function onlineNetwork() {
+  const snapshot = network();
+  snapshot.cables = snapshot.cables.filter((c) =>
+    [c.a, c.b].every(
+      (port) => snapshot.devices[port.split("/")[0]].power !== false,
+    ),
+  );
+  return snapshot;
+}
 function openMachine(id) {
+  const power = powerById[id] !== false,
+    host = hostIds[id];
   const [, , , description, role = "workstation"] = building[
     page
   ].machines.find((m) => m[0] === id);
@@ -73,13 +97,20 @@ function openMachine(id) {
   const onClose = () => dialog.close();
   back.onclick = onClose;
   dialog.onclose = () => dialog.remove();
-  dialog.append(back, root);
+  dialog.append(back);
+  if (stage !== "closed") {
+    const toggle = btn(power ? "Power off" : "Power on", "machine-power", id);
+    dialog.append(toggle);
+  }
+  dialog.append(root);
   document.body.append(dialog);
   dialog.showModal();
   if (window.PrempehDesktop?.open) {
     window.PrempehDesktop.open({
       root,
-      device: { id, role, room: page },
+      device: { id, role, room: page, host, power },
+      network,
+      power,
       onClose,
     });
     return;
@@ -88,7 +119,20 @@ function openMachine(id) {
   title.textContent = id + " · " + description;
   const info = document.createElement("p");
   info.textContent = "The simulated desktop is pending integration.";
-  root.append(title, info);
+  root.append(title);
+  if (host) {
+    const line = document.createElement("p");
+    line.textContent =
+      state.devices[host].name +
+      " · " +
+      (E.linkUp(onlineNetwork(), host + "/1") ? "Link up" : "Link down");
+    root.append(line);
+  }
+  if (!power) {
+    root.append("Powered off");
+    return;
+  }
+  root.append(info);
   if (id === "ADMIN") root.append(btn("Switch console", "go", "terminal"));
   if (id === "IT-MGR" && stage === "new")
     root.append(btn("Accept ticket #1042", "accept"));

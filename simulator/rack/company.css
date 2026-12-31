@@ -158,7 +158,7 @@ img {
   margin: auto;
 }
 .unit.full {
-  background: linear-gradient(#919da6, #555f68 10%, #414b55 88%, #202a32);
+  background: #42494c url("metal.webp") center / cover;
   box-shadow: inset 0 0 4px black;
 }
 .full strong {
@@ -330,4 +330,14 @@ nav select {
     padding: 7px 4px;
     font-size: 11px;
   }
+}
+.rack svg {
+  filter: drop-shadow(1px 3px 2px #000b);
+}
+.full > b {
+  background: #121821d9;
+  border-radius: 3px;
+}
+dialog > button + button {
+  margin-left: 6px;
 }
