@@ -22,7 +22,7 @@ function setupBuild() {
     "HEADQUARTERS   /   FREE BUILD";
   document.querySelector("aside h1").textContent = "Build your network";
   document.querySelector("aside p").textContent =
-    "Mount and power the switches in the server room. Run each room’s cables, connect the PCs and patch the panel to the switches. SW-01 is the building uplink. Computer settings are shared with guided practice. Wiring is saved separately.";
+    "Mount and power the servers and switches in the server room. Run each room’s cables, connect the PCs and patch the panel to the switches. SW-01 is the building uplink. Computer settings are shared with guided practice. Wiring is saved separately.";
 }
 function leadAt(port) {
   return state.cables.find((c) => c.a === port || c.b === port);
@@ -87,8 +87,18 @@ function roomOutlets(view) {
       status,
       btn(run ? "Remove run" : "Run Cat6", "run", host),
     );
-    if (run)
-      row.append(btn(run.connected ? "Unplug PC" : "Connect PC", "desk", host));
+    if (run) {
+      const server = serverIds.includes(id);
+      if (server && !cabinet.units[id]) row.append("Mount server first");
+      else
+        row.append(
+          btn(
+            (run.connected ? "Unplug " : "Connect ") + (server ? "NIC" : "PC"),
+            "desk",
+            host,
+          ),
+        );
+    }
     view.append(row);
   }
 }
@@ -136,6 +146,8 @@ function constructionStatus() {
         " / 2 switches mounted",
       switches.filter((id) => state.devices[id].power).length +
         " / 2 powered on",
+      Object.keys(cabinet.units).length + " / 3 servers mounted",
+      serverIds.filter((id) => powerById[id]).length + " servers running",
       Object.keys(runs).length + " cable runs",
       count((h) => runs[h]?.connected) + " machines plugged in",
       count((h) => leadAt(h + "/1")) + " panel jacks patched",

@@ -19,6 +19,7 @@ let state = E.createState(),
   device = "sw-01";
 const sessions = {},
   historyText = {};
+let restored;
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved && ["new", "active", "closed"].includes(saved.stage)) {
@@ -27,6 +28,7 @@ try {
     stage = saved.stage;
     powerById = saved.powerById ?? {};
     runs = saved.runs ?? {};
+    restored = saved;
     page =
       saved.stage === "new" ||
       ![...Object.keys(rooms), "plan", "rack", "terminal"].includes(saved.page)
@@ -34,12 +36,15 @@ try {
         : saved.page;
   }
 } catch {}
-if (freeBuild) setupBuild();
+if (freeBuild) {
+  initCabinet(restored);
+  setupBuild();
+}
 function save() {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify({ state, stage, page, powerById, runs }),
+      JSON.stringify({ state, stage, page, powerById, runs, cabinet }),
     );
   } catch {
     message(
@@ -125,7 +130,7 @@ function render() {
       scene.append(b);
     }
     for (const [id, x, y] of building[page].machines)
-      spot(id, x, y, "computer", id);
+      if (!freeBuild || !serverIds.includes(id)) spot(id, x, y, "computer", id);
     if (page === "office") {
       if (stage === "new") spot("Accept ticket", 50, 80, "accept");
       else
@@ -149,6 +154,7 @@ function render() {
         }
       }
       scene.append(mini);
+      if (freeBuild) spot("Servers", 73, 45, "cabinet");
       spot("Rack", 41, 55, "go", "rack");
       spot("Console", 16, 79, "go", "terminal");
     }
@@ -165,8 +171,10 @@ function render() {
               hr: "Test both networks and confirm that guest traffic cannot reach staff PCs.",
             }[page];
     if (!p.textContent) p.textContent = "Select a workstation to inspect it.";
-    if (freeBuild) roomOutlets(view);
-    else view.append(p);
+    if (freeBuild) {
+      if (page === "room") serverCabinet(view);
+      roomOutlets(view);
+    } else view.append(p);
     if (page === "noc") {
       const links = document.createElement("p");
       links.textContent = state.cables.length
@@ -379,6 +387,18 @@ function dispatchAction(action, value) {
   if (action === "submit") return;
   message("");
   try {
+    if (action === "cabinet") {
+      $(".cabinet").scrollIntoView({ block: "start" });
+      return;
+    }
+    if (
+      freeBuild &&
+      ["install", "choose", "feed", "cord", "boot", "unmount"].includes(action)
+    ) {
+      cabinetAction(action, value);
+      render();
+      return;
+    }
     if (action === "computer") {
       openMachine(value);
       return;

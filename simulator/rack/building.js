@@ -92,15 +92,6 @@ function onlineNetwork() {
       (port) => snapshot.devices[port.split("/")[0]].power !== false,
     ),
   );
-  snapshot.machines = { ...powerById };
-  if (freeBuild) {
-    snapshot.hosts = { ...hostIds };
-    snapshot.cables = snapshot.cables.filter((c) =>
-      [c.a, c.b].every(
-        (port) => state.ports[port] || runs[port.split("/")[0]]?.connected,
-      ),
-    );
-  }
   return snapshot;
 }
 function openMachine(id) {
@@ -118,7 +109,7 @@ function openMachine(id) {
   back.onclick = onClose;
   dialog.onclose = () => dialog.remove();
   dialog.append(back);
-  if (stage !== "closed") {
+  if (stage !== "closed" && (!freeBuild || !serverIds.includes(id))) {
     const toggle = btn(power ? "Power off" : "Power on", "machine-power", id);
     dialog.append(toggle);
   }

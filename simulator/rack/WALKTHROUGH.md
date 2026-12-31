@@ -57,10 +57,16 @@ KIOSK and TECH-02 are guest devices outside the domain, so only the local accoun
 Select **Build from scratch** on the headquarters map, or open `/simulator/rack/?build`. The guided ticket and free build have independent wiring, switch settings and power states. Computer accounts and services are shared. Restart resets the current physical workspace only.
 
 1. In Human resources, run Cat6 for HR-01, then connect the PC to its wall outlet. Note its PP number.
-2. In the server room, repeat for DC-01. Open the bench rack, mount SW-01, connect it to the PDU with Supply, then power it on.
+2. In the server room, select **Servers**, choose DC-01 and mount it in two adjacent empty units. Connect PSU A and PSU B, start the server and use **Open DC-01** for its console. Run Cat6 for DC-01 and connect its NIC. Open the bench rack, mount SW-01, connect it to the PDU with Supply, then power it on.
 3. Select the DC-01 panel jack and an empty switch port. Repeat for HR-01. The panel uses fixed room labels. Each jack becomes available after installing its run.
 4. Drag a connected switch plug to another free port, or select the two sockets in order. The opposite end stays fixed. An occupied destination preserves the existing cable.
 5. Verify both links. Unplug HR-01 at its desk and try an uncached domain sign-in. Reconnect, reopen the computer and try again. Previously cached sign-ins may still work offline.
 6. Add SW-02 and an uplink. Use the console to configure VLANs. Network operations shows physical link status. An active link alone does not prove VLAN reachability.
 
-The current site has two mountable switches, a fixed upstream connection at SW-01 and fourteen fixed machine locations. Cable runs model connectivity, not path length or conduit geometry.
+The current site has two mountable switches, a fixed upstream connection at SW-01 and eleven workstation locations and three mountable servers. Cable runs model connectivity, not path length or conduit geometry.
+
+## Simulate a power failure
+
+Mount FS-01 on a free pair of units and connect only PSU A. Leave DC-01 on both feeds. Start both machines and trip PDU A. DC-01 should stay online while FS-01 loses power. Restore PDU A, restart FS-01 and verify its link. The two PDUs serve the server cabinet only.
+
+Before relocating a server, shut it down, unplug both power cords and disconnect its NIC. The patch panel run remains in place. Existing saved builds from before this cabinet update start with all three servers mounted and both power cords connected.

@@ -47,6 +47,39 @@ class RackDesktopTests(unittest.TestCase):
         p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
         p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
 
+    def test_server_power_and_removal(self):
+        p = self.page
+        p.set_viewport_size({'width': 375, 'height': 812})
+        p.goto(p.url + '?build')
+        def hit(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        hit('Server room')
+        hit('Servers')
+        hit('Mount DC-01 · U2–3')
+        expect(p.get_by_text('Start server')).to_be_disabled()
+        hit('Connect PSU A')
+        hit('Connect PSU B')
+        hit('Start server')
+        hit('Trip PDU A')
+        expect(p.locator('.cabinet')).to_contain_text('Online · Single feed')
+        p.reload()
+        expect(p.locator('.cabinet')).to_contain_text('Online · Single feed')
+        hit('VMH-01')
+        expect(p.get_by_text('Mount VMH-01 · U3–4')).to_have_count(0)
+        hit('Mount VMH-01 · U4–5')
+        hit('Connect PSU B')
+        hit('Start server')
+        expect(p.locator('#tasks')).to_contain_text('2 servers running')
+        hit('Trip PDU B')
+        hit('Restore PDU B')
+        expect(p.locator('#tasks')).to_contain_text('0 servers running')
+        hit('Remove server')
+        expect(p.locator('#notice')).to_contain_text('Disconnect')
+        hit('Disconnect PSU B')
+        hit('Remove server')
+        expect(p.locator('#tasks')).to_contain_text('1 / 3 servers mounted')
+        self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+
     def test_build_patch_move_and_restore_domain(self):
         p = self.page
         p.goto(p.url + '?build')
@@ -59,10 +92,13 @@ class RackDesktopTests(unittest.TestCase):
         def install(machine):
             row = p.locator('.wiring').filter(has_text=machine)
             row.get_by_text('Run Cat6').click()
-            row.get_by_text('Connect PC').click()
+            row.get_by_text('Connect NIC' if machine == 'DC-01' else 'Connect PC').click()
         click('Human resources')
         install('HR-01')
         room('room')
+        click('Mount DC-01 · U1–2')
+        click('Connect PSU A')
+        click('Start server')
         install('DC-01')
         for action in ['Rack', 'Mount SW-01', 'Supply sw-01', 'Power on sw-01']:
             click(action)
