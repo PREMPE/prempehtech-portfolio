@@ -68,7 +68,8 @@ class BeginnerLearningTests(unittest.TestCase):
         expect(d).not_to_be_visible()
         self.assertTrue(p.locator('#vmComplete').is_visible())
         self.assertEqual(len(p.evaluate('PrempehLabEnvironment.evidence()')),3)
-        self.assertEqual(p.locator('#vmWindows .vm-window[data-app=basics]').count(),1)
+        # The desktop gets its window back in the dialog's close event, which fires just after it hides.
+        expect(p.locator('#vmWindows .vm-window[data-app=basics]')).to_have_count(1)
         self.assertLessEqual(p.evaluate('document.documentElement.scrollWidth'),390)
 
     def test_capstone_requires_evidence_and_does_not_award_points(self):

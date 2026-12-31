@@ -1,0 +1,7 @@
+# GitHub Pages settings. These folders stay in the repository but are not
+# published on prempehtech.ca, because the website does not use them.
+exclude:
+  - supabase
+  - tests
+  - scripts
+  - security
