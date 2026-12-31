@@ -2251,3 +2251,39 @@ body > * {
         0 10px 24px rgba(0, 33, 120, 0.36);
 }
 
+
+/* Mobile menu on project pages (each page hides .main-nav below 820px) */
+@media (max-width: 820px) {
+    .case-page .main-nav.open {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+
+        margin: 0;
+        padding: 8px 20px 16px;
+
+        background: #071321;
+        border-bottom: 1px solid #244d73;
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .case-page .main-nav.open a {
+        padding: 14px 4px;
+        color: #d5e5f5;
+        border-bottom: 1px solid rgba(92, 169, 255, 0.16);
+    }
+
+    .case-page .main-nav.open a:last-child {
+        border-bottom: 0;
+    }
+
+    .case-page .main-nav.open a::after {
+        display: none;
+    }
+}

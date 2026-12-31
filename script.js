@@ -35,6 +35,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     /* -----------------------------------------------------
+       Mobile navigation menu (project pages)
+       ----------------------------------------------------- */
+
+    const menuButton = document.querySelector(".mobile-menu");
+    const menu = document.querySelector(".main-nav");
+
+    if (menuButton && menu) {
+
+        const setMenu = open => {
+            menu.classList.toggle("open", open);
+            menuButton.textContent = open ? "✕" : "☰";
+            menuButton.setAttribute("aria-expanded", String(open));
+            menuButton.setAttribute(
+                "aria-label",
+                open ? "Close navigation menu" : "Open navigation menu"
+            );
+        };
+
+        setMenu(false);
+
+        menuButton.addEventListener("click", () => {
+            setMenu(!menu.classList.contains("open"));
+        });
+
+        menu.addEventListener("click", event => {
+            if (event.target.closest("a")) setMenu(false);
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && menu.classList.contains("open")) {
+                setMenu(false);
+                menuButton.focus();
+            }
+        });
+    }
+
+
+    /* -----------------------------------------------------
        2. Header scroll effect
        ----------------------------------------------------- */
 
