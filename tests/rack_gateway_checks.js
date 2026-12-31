@@ -43,3 +43,4 @@ test('older saves keep working, and damaged settings are noticed', () => {
   const {gateway, ...old} = fresh(); assert.ok(S.valid(old)); assert.ok(go(old, 'HR-03', WEB).ok); assert.equal(G.setNat(old, false).gateway.nat, false);
   for (const bad of [null, {}, {...gateway, rules: [{id: 1}]}, {...gateway, routes: {firewall: [], router: [{dest: 'x', via: 'y'}]}}, {...gateway, off: {firewall: ['x'], router: []}}, {...gateway, log: [null]}]) assert.equal(S.valid({...old, gateway: bad}), false, JSON.stringify(bad)?.slice(0, 80));
 });
+test('monitoring ignores wired equipment that is not a computer, such as an access point', () => { assert.ok(S.monitor(fresh(), D.create(), {hosts: {'HR-03': 'pc-hr-03', 'AP-01': 'ap-01'}}).length); });
