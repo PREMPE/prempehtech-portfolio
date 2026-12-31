@@ -1,16 +1,20 @@
-/* Simulated Windows machines. PrempehDesktop.open({root, device: {id, role, room}, onClose}).
+/* Simulated Windows machines. PrempehDesktop.open({root, device: {id, role, room, power}, network, power, tasks, onClose}).
+   network() returns the rack snapshot and is only read. tasks is [{label, run}]: jobs that belong to the building, shown as shortcuts.
    Everything draws in a shadow root, so page styles and these screens cannot affect each other.
-   Accounts live in directory.js and are shared by every machine in this browser. */
+   Accounts live in directory.js and everything else in systems.js, shared by every machine in this browser. */
 (() => {
   'use strict';
-  const D = window.PrempehDirectory, KEY = 'prempeh.enterprise.directory.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = 'prempeh.enterprise.directory.v1', SYSTEMS = 'prempeh.enterprise.systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
   const SVG = 'http://www.w3.org/2000/svg';
 
-  /* ---------- saved directory ---------- */
-  let dir = null; const watchers = new Set();
-  function load() { try { const saved = JSON.parse(localStorage.getItem(KEY)); if (D.valid(saved)) return saved; } catch { /* start fresh */ } return D.create(); }
-  function commit(next) { dir = next; try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* lasts for this visit only */ } watchers.forEach(f => f()); }
-  function reset() { commit(D.create()); }
+  /* ---------- saved state ---------- */
+  let dir = null, sys = null; const watchers = new Set();
+  function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (saved && valid(saved)) return saved; } catch { /* start fresh */ } return create(); }
+  function commit(nextSys, nextDir = dir) {
+    const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
+    try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (moved || changed) watchers.forEach(f => f());
+  }
+  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(S.create(d), d); }
 
   /* ---------- building blocks ---------- */
   function h(tag, props = {}, ...kids) {
@@ -34,7 +38,8 @@
     cmd: [['#17191c', 'M1 2h14v12H1z'], ['#c9ced4', 'M1 2h14v2H1z'], ['#f2f2f2', 'M3 6l3 2.300L3 10.600V9.200l1.300-.9L3 7.400zM7 10h4v1H7z']],
     bin: [['#cfe3f2', 'M3 4h10l-1 11H4z'], ['#8fb6d3', 'M2.500 2.500h11v1.700h-11zM6 6h1v7H6zM9 6h1v7H9z']],
     home: [['#fff', 'M2 3h5v4.500H2zM8 3h6v4.500H8zM2 8.500h5V13H2zM8 8.500h6V13H8z']],
-    back: [['#2a6fb8', 'M9.500 3L4 8l5.500 5V9.700H13V6.300H9.500z']], next: [['#2a6fb8', 'M6.500 3L12 8l-5.500 5V9.700H3V6.300h3.500z']], up: [['#d9a62e', 'M1 5h5l1.500 1.500H15V14H1z'], ['#2f8f46', 'M8 1l3.500 4H9.200v4H6.800V5H4.500z']], refresh: [['#2f8f46', 'M8 2.500a5.500 5.500 0 1 0 5.500 5.500h-2A3.500 3.500 0 1 1 8 4.500V7l4-3.500L8 0z']], find: [['#6b7c8d', 'M6.500 1.500a5 5 0 1 1 0 10a5 5 0 0 1 0-10zm0 1.800a3.200 3.200 0 1 0 0 6.400a3.200 3.200 0 0 0 0-6.400zM10 9l5 5-1.500 1.500-5-5z']], props: [['#fff', 'M3 1h10v14H3z'], ['#6b7c8d', 'M3 1h10v14H3zM4 2v12h8V2zM5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z']], error: [['#c42b1c', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M5.500 4.500l2.500 2.500 2.500-2.500 1 1L9 8l2.500 2.500-1 1L8 9l-2.500 2.500-1-1L7 8 4.500 5.500z']], info: [['#0f6cbd', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M7.200 4h1.600v1.600H7.200zM7.200 6.800h1.600V12H7.200z']], warn: [['#f7c325', 'M8 1l7.500 14H.5z'], ['#222', 'M7.200 5.500h1.600V10H7.200zM7.200 11.300h1.600v1.600H7.200z']], person: [['#dfe7ef', 'M1 16c0-5 3-7 7-7s7 2 7 7z'], ['#dfe7ef', 'M8 1a3.700 3.700 0 1 1 0 7.400A3.700 3.700 0 0 1 8 1z']]
+    back: [['#2a6fb8', 'M9.500 3L4 8l5.500 5V9.700H13V6.300H9.500z']], next: [['#2a6fb8', 'M6.500 3L12 8l-5.500 5V9.700H3V6.300h3.500z']], up: [['#d9a62e', 'M1 5h5l1.500 1.500H15V14H1z'], ['#2f8f46', 'M8 1l3.500 4H9.200v4H6.800V5H4.500z']], refresh: [['#2f8f46', 'M8 2.500a5.500 5.500 0 1 0 5.500 5.500h-2A3.500 3.500 0 1 1 8 4.500V7l4-3.500L8 0z']], find: [['#6b7c8d', 'M6.500 1.500a5 5 0 1 1 0 10a5 5 0 0 1 0-10zm0 1.800a3.200 3.200 0 1 0 0 6.400a3.200 3.200 0 0 0 0-6.400zM10 9l5 5-1.500 1.500-5-5z']], props: [['#fff', 'M3 1h10v14H3z'], ['#6b7c8d', 'M3 1h10v14H3zM4 2v12h8V2zM5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z']], error: [['#c42b1c', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M5.500 4.500l2.500 2.500 2.500-2.500 1 1L9 8l2.500 2.500-1 1L8 9l-2.500 2.500-1-1L7 8 4.500 5.500z']], info: [['#0f6cbd', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M7.200 4h1.600v1.600H7.200zM7.200 6.800h1.600V12H7.200z']], warn: [['#f7c325', 'M8 1l7.500 14H.5z'], ['#222', 'M7.200 5.500h1.600V10H7.200zM7.200 11.300h1.600v1.600H7.200z']], gear: [['#6b7c8d', 'M6.800 1h2.400l.4 2 1.600.7 1.700-1.200 1.700 1.700-1.200 1.700.7 1.600 2 .4v2.400l-2 .4-.7 1.600 1.200 1.700-1.700 1.700-1.700-1.200-1.600.7-.4 2H6.800l-.4-2-1.600-.7-1.700 1.200-1.700-1.700 1.200-1.700-.7-1.600-2-.4V7.900l2-.4.7-1.600-1.200-1.700 1.700-1.700 1.700 1.200 1.600-.7zM8 6a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5z']], monitor: [['#44566a', 'M1 2h14v10H1zM5 13h6v1.500H5z'], ['#0d2233', 'M2 3h12v8H2z'], ['#59d98e', 'M2.500 7.500h2.500l1.200-3 2 5 1.300-3 .6 1h3.400v1h-4l-.9-1-1.500 3.500-2-4.800-.6 2.300H2.500z']], cloud: [['#4b9be0', 'M4 13a3.300 3.300 0 0 1-.3-6.500A4.500 4.500 0 0 1 12.300 6 3.500 3.500 0 0 1 12 13z']], task: [['#f2b632', 'M2 3h12v11H2z'], ['#fff', 'M3 5h10v8H3z'], ['#2f8f46', 'M4.500 9l1.300-1.300 1.700 1.700 3.200-3.400L12 7.300 7.500 12z']],
+    person: [['#dfe7ef', 'M1 16c0-5 3-7 7-7s7 2 7 7z'], ['#dfe7ef', 'M8 1a3.700 3.700 0 1 1 0 7.400A3.700 3.700 0 0 1 8 1z']]
   };
   function icon(name, size = 16, off = false) {
     const svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
@@ -42,58 +47,59 @@
     (ICONS[name] || ICONS.props).forEach(([f, d]) => put(f, d)); if (off) { put('#fff', 'M7 8h9v8H7z'); put('#333', 'M10.700 9h1.600v3.500h1.900L11.500 15.500 8.800 12.500h1.900z'); } return svg;
   }
 
-  function open({root, device, onClose = () => {}}) {
-    dir = load();
+  function open({root, device, network, power = device.power, tasks: jobs = [], onClose = () => {}}) {
+    const net = () => { try { return network?.() ?? null; } catch { return null; } };
+    { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => S.create(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
+    { const now = net(); commit(Object.keys(sys.machines).reduce((all, id) => S.boot(all, id, now), sys)); } // Every machine that is on asks for an address, not only this one.
     const server = device.role !== 'workstation', dc = device.role === 'domain-controller', host = h('div', {class: 'prempeh-desktop'}), shadow = host.attachShadow({mode: 'open'});
-    host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:360px';
+    host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:min(360px,70dvh)';
     const link = h('link', {rel: 'stylesheet', href: SHEET}), screen = h('div', {class: 'screen', role: 'application', 'aria-label': `${device.id} screen`}); screen.style.visibility = 'hidden';
     link.onload = link.onerror = () => { screen.style.visibility = ''; screen.querySelector('[data-focus]')?.focus(); };
     shadow.append(link, screen); root.replaceChildren(host);
-    let account = null, windows = [], depth = 10, menu = null, alive = true, onChange = () => {};
-    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); }, 1000);
+    let account = null, token = null, windows = [], depth = 10, menu = null, alive = true, onChange = () => {};
+    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); windows.forEach(w => w.live?.()); }, 1000);
     const small = () => screen.clientWidth < 640;
     function stop() { if (!alive) return; alive = false; clearInterval(timer); watchers.delete(changed); }
     function changed() { if (alive) onChange(); }
     watchers.add(changed);
-    const leave = () => { stop(); host.remove(); onClose(); };
+    const leave = () => { stop(); host.remove(); onClose(); }, leaveQuietly = () => { stop(); host.remove(); };
     function tick(el) { const now = new Date(), t = now.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), d = now.toLocaleDateString([], el.dataset.clock === 'long' ? {weekday: 'long', month: 'long', day: 'numeric'} : {year: 'numeric', month: 'numeric', day: 'numeric'}); if (el.dataset.now !== t + d) { el.dataset.now = t + d; el.replaceChildren(h('b', {}, t), h('span', {}, d)); } }
     const clock = kind => { const el = h('div', {class: `clock ${kind}`, 'data-clock': kind}); tick(el); return el; };
 
     /* ---------- lock and sign-in ---------- */
     function lock() {
-      closeMenu(); windows = []; account = null; onChange = () => {};
+      closeMenu(); windows = []; account = token = null; onChange = () => {};
       const go = () => signIn(), pane = h('button', {class: 'lock', 'data-focus': true, 'aria-label': 'Unlock', onclick: go, onkeydown: e => { if (e.key.length === 1) { e.preventDefault(); go(); } }}, clock('long'), h('i', {}, server ? 'Press Ctrl+Alt+Delete to unlock. Here, click or press any key.' : 'Click or press any key to sign in'));
       screen.replaceChildren(pane); pane.focus();
     }
     function signIn(note = '', logon = dc ? D.TRAINING.admin.logon : '') {
-      const hint = server ? D.TRAINING.admin : D.TRAINING.staff, name = h('input', {id: 'logon', value: logon, placeholder: 'User name', 'aria-label': 'User name', autocomplete: 'off', autocapitalize: 'off', spellcheck: false}), pass = h('input', {id: 'pass', type: 'password', placeholder: 'Password', 'aria-label': 'Password', autocomplete: 'off'}), msg = h('p', {class: 'msg', role: 'alert'}, note);
+      const outside = !sys.machines[device.id].joined, hint = outside ? S.LOCAL : server || ['ADMIN', 'IT-MGR', 'NOC-01', 'NOC-02'].includes(device.id) ? D.TRAINING.admin : D.TRAINING.staff, name = h('input', {id: 'logon', value: logon, placeholder: 'User name', 'aria-label': 'User name', autocomplete: 'off', autocapitalize: 'off', spellcheck: false}), pass = h('input', {id: 'pass', type: 'password', placeholder: 'Password', 'aria-label': 'Password', autocomplete: 'off'}), msg = h('p', {class: 'msg', role: 'alert'}, note);
       const form = h('form', {class: 'signin', onsubmit: e => {
-        e.preventDefault(); const r = D.signIn(dir, name.value, pass.value, dc ? 'domain-controller' : device.role); commit(r.state);
-        if (r.code === 'must-change') return changePassword(r.user, pass.value); if (!r.ok) { msg.textContent = r.message; pass.value = ''; pass.focus(); return; } welcome(r.user);
-      }}, h('div', {class: 'avatar'}, icon('person', 74)), name, h('div', {class: 'pass'}, pass, h('button', {'aria-label': 'Sign in'}, '→')), msg, h('small', {}, `Sign in to: ${D.DOMAIN.netbios}`), h('small', {class: 'hint'}, `Training account: ${hint.logon} / ${hint.password}. Never type a real password.`));
+        e.preventDefault(); const r = S.signIn(sys, dir, device.id, name.value, pass.value, dc ? 'domain-controller' : device.role, net()); commit(r.sys, r.dir);
+        if (r.code === 'must-change') return changePassword(r.user, pass.value); if (!r.ok) { msg.textContent = r.message; pass.value = ''; pass.focus(); return; } token = r.token; welcome(r.user);
+      }}, h('div', {class: 'avatar'}, icon('person', 74)), name, h('div', {class: 'pass'}, pass, h('button', {'aria-label': 'Sign in'}, '→')), msg, h('small', {}, `Sign in to: ${outside ? `this computer (${device.id})` : D.DOMAIN.netbios}`), h('small', {class: 'hint'}, `Training account: ${hint.logon} / ${hint.password}.${outside || dc ? '' : ` This computer only: .\\${S.LOCAL.logon} / ${S.LOCAL.password}.`} Never type a real password.`));
       screen.replaceChildren(h('div', {class: 'lock blur'}, form, h('button', {class: 'leave', onclick: leave}, 'Step away'))); (name.value ? pass : name).focus();
     }
     function changePassword(user, old) {
       const f = (id, label) => h('input', {id, type: 'password', placeholder: label, 'aria-label': label, autocomplete: 'off'}), a = f('new1', 'New password'), b = f('new2', 'Confirm password'), msg = h('p', {class: 'msg', role: 'alert'}, 'The user’s password must be changed before signing in.');
       screen.replaceChildren(h('div', {class: 'lock blur'}, h('form', {class: 'signin', onsubmit: e => {
-        e.preventDefault(); try { if (a.value !== b.value) throw Error('The passwords you typed do not match. Try again.'); if (a.value === old) throw Error('The new password must be different from the old one.'); commit(D.setPassword(dir, user.id, a.value)); welcome(D.get(dir, user.id)); } catch (err) { msg.textContent = err.message; }
+        e.preventDefault(); try { if (a.value !== b.value) throw Error('The passwords you typed do not match. Try again.'); if (a.value === old) throw Error('The new password must be different from the old one.'); if (!S.domainUp(sys, device.id, net())) throw Error('The domain isn’t available, so the password can’t be changed now.'); const r = S.enter(sys, D.setPassword(dir, user.id, a.value), device.id, user.id); commit(r.sys, r.dir); token = r.token; welcome(r.user); } catch (err) { msg.textContent = err.message; }
       }}, h('div', {class: 'avatar'}, icon('person', 74)), h('h2', {}, user.name), a, b, msg, h('div', {class: 'row'}, h('button', {}, 'OK'), h('button', {type: 'button', onclick: () => signIn('', user.logon)}, 'Cancel')), h('small', {class: 'hint'}, 'Make one up. Never type a real password.')))); a.focus();
     }
     function welcome(user) { screen.replaceChildren(h('div', {class: 'lock blur'}, h('div', {class: 'signin'}, h('div', {class: 'avatar'}, icon('person', 74)), h('h2', {}, user.name), h('div', {class: 'spin'}), h('p', {}, 'Welcome')))); setTimeout(() => { if (alive && host.isConnected) desktop(user); }, 900); }
 
     /* ---------- desktop and windows ---------- */
-    let area, tasks; const APPS = {
-      manager: {title: 'Server Manager', icon: 'server', run: serverManager, on: server}, aduc: {title: 'Active Directory Users and Computers', icon: 'aduc', run: aduc, on: dc}, cmd: {title: 'Command Prompt', icon: 'cmd', run: commandPrompt, on: true}
-    };
+    let area, tasks, APPS = {}; const allApps = () => ({manager: {title: 'Server Manager', icon: 'server', run: serverManager, on: server}, aduc: {title: 'Active Directory Users and Computers', icon: 'aduc', run: aduc, on: dc}, ...window.PrempehApps(kit)});
+    const job = t => { leaveQuietly(); t.run(); };
     const launch = id => { closeMenu(); const w = windows.find(x => x.app === id); if (w) return focus(w); APPS[id].run(); };
     function desktop(user) {
-      account = user; area = h('div', {class: 'area'}); tasks = h('div', {class: 'tasks'}); const mine = Object.entries(APPS).filter(([, a]) => a.on), start = h('button', {class: 'start', 'aria-label': 'Start', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); if (menu?.classList.contains('startmenu')) return closeMenu(); startMenu(mine); }}, icon('home', 18));
+      account = user; APPS = allApps(); area = h('div', {class: 'area'}); tasks = h('div', {class: 'tasks'}); const mine = Object.entries(APPS).filter(([, a]) => a.on), start = h('button', {class: 'start', 'aria-label': 'Start', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); if (menu?.classList.contains('startmenu')) return closeMenu(); startMenu(mine); }}, icon('home', 18));
       const shortcut = (name, ic, run) => h('button', {class: 'shortcut', ondblclick: run, onkeydown: e => { if (e.key === 'Enter') run(); }, onclick: e => { if (small()) run(); else e.currentTarget.focus(); }}, icon(ic, 40), h('span', {}, name));
-      area.append(h('div', {class: 'icons'}, shortcut('Recycle Bin', 'bin', () => alertBox('Recycle Bin', 'The Recycle Bin is empty.', 'info')), mine.filter(([id]) => id !== 'manager').map(([id, a]) => shortcut(a.title, a.icon, () => launch(id)))), h('div', {class: 'mark'}, h('b', {}, device.id), h('span', {}, `${dc ? 'Domain controller' : server ? 'Server' : 'Workstation'} · training simulation`)));
+      area.append(h('div', {class: 'icons'}, shortcut('Recycle Bin', 'bin', () => alertBox('Recycle Bin', 'The Recycle Bin is empty.', 'info')), jobs.map(t => shortcut(t.label, 'task', () => job(t))), mine.filter(([id]) => id !== 'manager').map(([id, a]) => shortcut(a.title, a.icon, () => launch(id)))), h('div', {class: 'mark'}, h('b', {}, device.id), h('span', {}, `${dc ? 'Domain controller' : server ? 'Server' : 'Workstation'} · training simulation`)));
       screen.replaceChildren(area, h('div', {class: 'taskbar'}, start, tasks, clock('short'))); onChange = () => windows.forEach(w => w.refresh?.()); if (server) serverManager();
     }
     function startMenu(mine) {
-      openMenu(h('div', {class: 'startmenu', role: 'menu'}, h('strong', {}, account.name), mine.map(([id, a]) => h('button', {role: 'menuitem', onclick: () => launch(id)}, icon(a.icon, 22), a.title)), h('hr'), h('button', {role: 'menuitem', onclick: lock}, 'Sign out'), h('button', {role: 'menuitem', onclick: leave}, 'Step away from this computer')), 0, null);
+      openMenu(h('div', {class: 'startmenu', role: 'menu'}, h('strong', {}, account.name), mine.map(([id, a]) => h('button', {role: 'menuitem', onclick: () => launch(id)}, icon(a.icon, 22), a.title)), jobs.map(t => h('button', {role: 'menuitem', onclick: () => job(t)}, icon('task', 22), t.label)), h('hr'), h('button', {role: 'menuitem', onclick: lock}, 'Sign out'), h('button', {role: 'menuitem', onclick: leave}, 'Step away from this computer')), 0, null);
     }
     function closeMenu() { menu?.remove(); menu = null; }
     function openMenu(el, x, y) {
@@ -111,8 +117,8 @@
 
     function focus(w) { w.el.hidden = false; if (w.owner) w.owner.el.style.zIndex = ++depth; w.el.style.zIndex = ++depth; windows.forEach(x => x.el.classList.toggle('active', x === w)); const child = windows.findLast(x => x.owner === w); if (child) return focus(child); drawTasks(); if (!w.el.contains(shadow.activeElement)) w.el.focus(); }
     function drawTasks() { tasks.replaceChildren(...windows.filter(w => !w.owner).map(w => h('button', {class: w.el.hidden ? '' : 'open', title: w.title, 'aria-label': w.title, onclick: () => { if (!w.el.hidden && w.el.classList.contains('active')) { w.el.hidden = true; drawTasks(); } else focus(w); }}, icon(w.icon, 20), h('span', {}, w.title)))); }
-    function windowed({app, title, icon: ic, width = 760, height = 480, body, dialog = false, max = false, owner = null, refresh}) {
-      const head = h('div', {class: 'title'}, icon(ic, 16), h('span', {}, title)), el = h('div', {class: `window ${dialog ? 'dialog' : ''} ${max ? 'max' : ''}`, tabindex: -1, role: 'dialog', 'aria-label': title}, head, h('div', {class: 'body'}, body)), w = {app, title, icon: ic, el, dialog, owner, refresh};
+    function windowed({app, title, icon: ic, width = 760, height = 480, body, dialog = false, max = false, owner = null, refresh, live = null}) {
+      const head = h('div', {class: 'title'}, icon(ic, 16), h('span', {}, title)), el = h('div', {class: `window ${dialog ? 'dialog' : ''} ${max ? 'max' : ''}`, tabindex: -1, role: 'dialog', 'aria-label': title}, head, h('div', {class: 'body'}, body)), w = {app, title, icon: ic, el, dialog, owner, refresh, live};
       w.close = () => { windows.filter(x => x.owner === w).forEach(x => x.close()); el.remove(); windows = windows.filter(x => x !== w); if (owner && windows.includes(owner)) { owner.el.inert = false; focus(owner); } else { drawTasks(); const last = windows.filter(x => !x.el.hidden).at(-1); if (last) focus(last); } };
       const cap = (label, text, run, cls = '') => h('button', {class: `cap ${cls}`, 'aria-label': label, onclick: e => { e.stopPropagation(); run(); }}, text);
       head.append(...(dialog ? [] : [cap('Minimize', '–', () => { el.hidden = true; drawTasks(); }), cap('Maximize', '□', () => el.classList.toggle('max'), 'maxbtn')]), cap('Close', '×', w.close, 'x'));
@@ -133,29 +139,32 @@
       let w; const ok = h('button', {class: 'primary', 'data-focus': true, onclick: () => { w.close(); yes?.(); }}, yes ? 'Yes' : 'OK');
       w = windowed({title, icon: kind === 'warn' ? 'warn' : kind === 'info' ? 'info' : 'error', width: 420, height: 0, dialog: true, owner, body: h('div', {class: 'alert'}, h('div', {class: 'text'}, icon(kind, 32), h('p', {}, text)), buttons(ok, yes && h('button', {onclick: () => w.close()}, 'No')))}); return w;
     }
-    /** Run a directory change; on refusal show the reason and report false. */
-    function attempt(owner, change, title = 'Active Directory Domain Services') { try { const r = change(); commit(r.id ? r.state : r); return r.id || true; } catch (err) { if (!(err instanceof D.DirectoryError)) throw err; alertBox(title, err.message, 'error', owner); return false; } }
+    /** Make a change to the directory or the systems. On refusal, show the reason and return false. */
+    function attempt(owner, change, title = 'Active Directory Domain Services') {
+      try { const r = change(), next = r.state ?? r.sys ?? r; if (next.objects) commit(sys, next); else commit(next, r.dir ?? dir); return r.id || true; }
+      catch (err) { if (!(err instanceof D.DirectoryError || err instanceof S.SystemError)) throw err; alertBox(title, err.message, 'error', owner); return false; }
+    }
 
     /* ---------- Server Manager ---------- */
     function serverManager() {
-      let page = 'dash', w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
-      const go = id => { page = id; draw(); }, soon = ['DNS', 'Event Viewer', 'Group Policy Management', 'Services', 'Windows PowerShell'];
-      const tools = () => [...(dc ? [['Active Directory Users and Computers', () => launch('aduc')]] : []), ['Command Prompt', () => launch('cmd')], null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
+      let page = 'dash', shown = '', w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
+      const go = id => { page = id; draw(); }, soon = ['Event Viewer', 'Windows PowerShell'];
+      const tools = () => [...Object.entries(APPS).filter(([id, a]) => a.on && id !== 'manager').map(([id, a]) => [a.title, () => launch(id)]), null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
       const roles = dc ? ['adds', 'dns', 'files', 'local', 'all'] : ['files', 'local', 'all'];
-      const table = (cols, rows) => h('div', {class: 'gridwrap'}, h('table', {class: 'grid'}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))), ip = dc ? '10.20.10.5' : '10.20.10.6';
+      const table = (cols, rows) => h('div', {class: 'gridwrap'}, h('table', {class: 'grid'}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))), ip = S.address(sys, device.id, net())?.ip ?? 'Not connected', running = name => name ? sys.machines[device.id].services[name] : Object.values(sys.machines[device.id].services).every(Boolean), SERVICE = {adds: 'Active Directory', dns: 'DNS'};
       function draw() {
         crumb.textContent = PAGES[page]; nav.replaceChildren(...Object.entries(PAGES).map(([id, n]) => h('button', {class: id === page ? 'on' : '', 'aria-current': id === page ? 'page' : null, onclick: () => go(id)}, n)));
         const box = (title, ...x) => h('section', {class: 'tile'}, h('h3', {}, title), ...x), step = (n, t, run) => h('li', {}, h('b', {}, n), run ? h('button', {class: 'link', onclick: run}, t) : h('span', {}, t));
         const content = {
-          dash: () => [h('h2', {}, 'Welcome to Server Manager'), h('div', {class: 'quick'}, h('div', {class: 'orange'}, 'Quick start'), h('ol', {}, step(1, 'Configure this local server', () => go('local')), step(2, 'Add roles and features'), step(3, 'Add other servers to manage'), step(4, 'Create a server group'), step(5, 'Connect this server to cloud services'))), h('h2', {}, 'Roles and server groups'), h('p', {class: 'dim'}, `Roles: ${roles.length - 2}  |  Server groups: 1  |  Servers total: 1`), h('div', {class: 'roles'}, roles.map(r => h('button', {class: 'role', onclick: () => go(r)}, h('b', {}, PAGES[r], h('i', {}, '1')), h('span', {class: 'ok'}, 'Manageability'), h('span', {}, 'Events'), h('span', {}, 'Services'), h('span', {}, 'Performance'))))],
+          dash: () => [h('h2', {}, 'Welcome to Server Manager'), h('div', {class: 'quick'}, h('div', {class: 'orange'}, 'Quick start'), h('ol', {}, step(1, 'Configure this local server', () => go('local')), step(2, 'Add roles and features'), step(3, 'Add other servers to manage'), step(4, 'Create a server group'), step(5, 'Connect this server to cloud services'))), h('h2', {}, 'Roles and server groups'), h('p', {class: 'dim'}, `Roles: ${roles.length - 2}  |  Server groups: 1  |  Servers total: 1`), h('div', {class: 'roles'}, roles.map(r => h('button', {class: 'role', onclick: () => go(r)}, h('b', {}, PAGES[r], h('i', {}, '1')), h('span', {class: 'ok'}, 'Manageability'), h('span', {}, 'Events'), h('span', {class: running(SERVICE[r]) ? '' : 'stopped'}, running(SERVICE[r]) ? 'Services' : 'Services: stopped'), h('span', {}, 'Performance'))))],
           local: () => [h('h2', {}, `Properties for ${device.id}`), box('System', table(['Setting', 'Value'], [['Computer name', device.id], ['Domain', D.DOMAIN.dns], ['Windows Defender Firewall', 'Domain: On'], ['Remote management', 'Enabled'], ['Remote Desktop', 'Disabled'], ['Ethernet', `${ip}, IPv6 enabled`], ['Operating system', 'Windows Server (training simulation)']]))],
           all: () => [h('h2', {}, 'Servers'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']])],
           adds: () => [h('h2', {}, 'Active Directory Domain Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), box('Next step', h('p', {}, 'Manage accounts from Tools, Active Directory Users and Computers.'), h('button', {class: 'link', onclick: () => launch('aduc')}, 'Open Active Directory Users and Computers'))],
-          dns: () => [h('h2', {}, 'DNS'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), h('p', {class: 'dim'}, 'The DNS console is not in this lab yet.')],
-          files: () => [h('h2', {}, 'File and Storage Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), h('p', {class: 'dim'}, 'Shares and volumes are not in this lab yet.')]
-        }; main.replaceChildren(...content[page]()); main.scrollTop = 0;
+          dns: () => [h('h2', {}, 'DNS'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), h('button', {class: 'link', onclick: () => launch('dns')}, 'Open DNS Manager')],
+          files: () => [h('h2', {}, 'File and Storage Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), ...(APPS.disks.on ? [h('button', {class: 'link', onclick: () => launch('files')}, 'Open the shared folders on D:'), h('button', {class: 'link', onclick: () => launch('disks')}, 'Open Disk Management')] : [])]
+        }; main.replaceChildren(...content[page]()); if (page !== shown) main.scrollTop = 0; shown = page;
       }
-      draw(); w = windowed({app: 'manager', max: true, title: 'Server Manager', icon: 'server', width: 1060, height: 620, body: h('div', {class: 'sm'}, h('div', {class: 'smtop'}, h('div', {class: 'crumb'}, h('b', {}, 'Server Manager'), ' ▸ ', crumb), h('div', {class: 'smmenu'}, menuButton('Manage', () => [['Add Roles and Features (not in this lab yet)', () => {}, true], ['Server Manager Properties (not in this lab yet)', () => {}, true]]), menuButton('Tools', tools), menuButton('View', () => [['Refresh', draw]]), menuButton('Help', () => [['About this simulation', () => alertBox('About', 'A training simulation by PrempehTech. It is not a real server and is not connected to Microsoft.', 'info', w)]]))), h('div', {class: 'smbody'}, nav, main))});
+      draw(); w = windowed({app: 'manager', max: true, refresh: draw, title: 'Server Manager', icon: 'server', width: 1060, height: 620, body: h('div', {class: 'sm'}, h('div', {class: 'smtop'}, h('div', {class: 'crumb'}, h('b', {}, 'Server Manager'), ' ▸ ', crumb), h('div', {class: 'smmenu'}, menuButton('Manage', () => [['Add Roles and Features (not in this lab yet)', () => {}, true], ['Server Manager Properties (not in this lab yet)', () => {}, true]]), menuButton('Tools', tools), menuButton('View', () => [['Refresh', draw]]), menuButton('Help', () => [['About this simulation', () => alertBox('About', 'A training simulation by PrempehTech. It is not a real server and is not connected to Microsoft.', 'info', w)]]))), h('div', {class: 'smbody'}, nav, main))});
     }
 
     /* ---------- Active Directory Users and Computers ---------- */
@@ -275,18 +284,10 @@
       w = dialog(`${o.name} Properties`, o.type, 460, owner, h('div', {class: 'form props'}, tabs, pane, buttons(h('button', {class: 'primary', 'data-focus': true, onclick: () => { if (applyBtn.disabled || apply()) w.close(); }}, 'OK'), h('button', {onclick: () => w.close()}, 'Cancel'), applyBtn)));
     }
 
-    /* ---------- Command Prompt ---------- */
-    function commandPrompt() {
-      const home = `C:\\Users\\${account.logon}`, out = h('pre', {}, 'PrempehTech training command prompt. Type help for commands.\n\n'), input = h('input', {'aria-label': 'Command', 'data-focus': true, autocomplete: 'off', autocapitalize: 'off', spellcheck: false}), past = []; let at = 0, w;
-      const userInfo = name => { const u = D.byLogon(dir, name); return u ? [['User name', u.logon], ['Full Name', u.name], ['Comment', u.description], ['Account active', u.locked ? 'Locked' : u.enabled ? 'Yes' : 'No'], ['Password changeable', 'Yes'], ['Global Group memberships', D.groupsOf(dir, u.id).map(g => '*' + g.name).join('  ')]].map(([k, v]) => k.padEnd(28) + v).join('\n') + '\nThe command completed successfully.' : 'The user name could not be found.'; };
-      const run = line => { const [c = '', ...a] = line.trim().split(/\s+/), cmd = c.toLowerCase(); if (!cmd) return ''; if (cmd === 'help') return 'cls  exit  help  hostname  whoami  net user <name> /domain'; if (cmd === 'hostname') return device.id; if (cmd === 'whoami') return `${D.DOMAIN.netbios}\\${account.logon}`.toLowerCase(); if (cmd === 'net' && a[0]?.toLowerCase() === 'user' && a[1]) return userInfo(a[1]); if (cmd === 'net') return 'The syntax of this command is:\n\nNET USER <name> /DOMAIN'; return `'${c}' is not recognized as an internal or external command,\noperable program or batch file.`; };
-      const form = h('form', {onsubmit: e => { e.preventDefault(); const line = input.value; input.value = ''; if (line.trim()) past.push(line); at = past.length; const c = line.trim().toLowerCase(); if (c === 'exit') return w.close(); if (c === 'cls') out.textContent = ''; else out.textContent = (out.textContent + `${home}>${line}\n${run(line)}\n\n`).slice(-20000); body.scrollTop = body.scrollHeight; }}, h('label', {}, `${home}>`), input), body = h('div', {class: 'cmd', onclick: () => { if (!shadow.getSelection?.()?.toString()) input.focus(); }}, out, form);
-      input.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); at = Math.max(0, Math.min(past.length, at + (e.key === 'ArrowUp' ? -1 : 1))); input.value = past[at] || ''; } };
-      w = windowed({app: 'cmd', title: 'Command Prompt', icon: 'cmd', width: 720, height: 400, body});
-    }
+    const kit = Object.freeze({h, icon, device, server, windowed, dialog, alertBox, act: (owner, change, title = 'Windows') => attempt(owner, change, title), commit, field, textbox, check: tick2, secret, buttons, popup, menuButton, choose, net, sys: () => sys, dir: () => dir, token: () => token, user: () => account, active: () => shadow.activeElement, top: () => windows.find(w => w.el.classList.contains('active')) ?? null});
 
-    if (device.power === false) screen.replaceChildren(h('div', {class: 'dark'}, h('p', {}, `${device.id} has no power.`), h('button', {'data-focus': true, onclick: leave}, 'Step away'))); else lock();
-    return Object.freeze({close: leave});
+    if (power === false) screen.replaceChildren(h('div', {class: 'dark'}, h('p', {}, `${device.id} has no power.`), h('button', {'data-focus': true, onclick: leave}, 'Step away'))); else lock();
+    return Object.freeze({close: leaveQuietly});
   }
   window.PrempehDesktop = Object.freeze({open, reset});
 })();

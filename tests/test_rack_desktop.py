@@ -1,0 +1,50 @@
+"""Browser checks for the simulated machines: accounts, sign-in, permissions, power and saved state."""
+import functools, http.server, pathlib, threading, unittest
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPTS = ('directory', 'linux', 'systems', 'winshell', 'apps', 'desktop')
+OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
+  PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+class RackDesktopTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.play = sync_playwright().start(); cls.browser = cls.play.chromium.launch()
+    @classmethod
+    def tearDownClass(cls): cls.browser.close(); cls.play.stop(); cls.server.shutdown(); cls.server.server_close()
+    def setUp(self):
+        self.context = self.browser.new_context(viewport={'width': 1366, 'height': 768}); self.page = self.context.new_page(); self.page.set_default_timeout(8000)
+        self.errors = []; self.page.on('pageerror', lambda e: self.errors.append(str(e))); self.load()
+    def tearDown(self): self.context.close(); self.assertEqual(self.errors, [])
+    def load(self):
+        self.page.goto(f'http://127.0.0.1:{self.server.server_port}/simulator/rack/index.html')
+        for name in SCRIPTS:
+            if not self.page.locator(f'script[src="{name}.js"]').count(): self.page.add_script_tag(url=f'{name}.js')
+    def machine(self, name, role='workstation', off=()): self.page.evaluate(OPEN, [name, role, list(off)])
+    def sign_in(self, user, password):
+        p = self.page; p.get_by_label('Unlock').click(); p.get_by_label('User name').fill(user); p.get_by_label('Password', exact=True).fill(password); p.get_by_label('Sign in').click()
+    def launch(self, title):
+        p = self.page; p.get_by_label('Start', exact=True).click(); p.get_by_role('menuitem', name=title, exact=True).click(); return p.get_by_role('dialog', name=title)
+    def edit(self, change): self.page.evaluate(f'''() => {{ const D = PrempehDirectory, S = PrempehSystems, k = 'prempeh.enterprise.'; let dir = JSON.parse(localStorage[k + 'directory.v1'] ?? 'null') ?? D.create(), sys = JSON.parse(localStorage[k + 'systems.v1'] ?? 'null') ?? S.create(dir); {change}; localStorage[k + 'directory.v1'] = JSON.stringify(dir); localStorage[k + 'systems.v1'] = JSON.stringify(sys); }}''')
+
+    def test_account_made_on_the_server_works_on_a_workstation(self):
+        p = self.page; self.machine('DC-01', 'domain-controller'); self.sign_in('Administrator', 'Training-Lab1'); p.get_by_role('button', name='Tools').click(); p.get_by_role('menuitem', name='Active Directory Users and Computers').click()
+        console = p.get_by_role('dialog', name='Active Directory Users and Computers'); console.get_by_role('treeitem', name='Human Resources').click(); console.get_by_label('Create a new user in this folder').click(); form = p.get_by_role('dialog', name='New Object - User')
+        form.get_by_label('First name').fill('Ama'); form.get_by_label('Last name').fill('Boateng'); form.get_by_label('User logon name:', exact=True).fill('aboateng'); form.get_by_role('button', name='Next').click(); form.get_by_label('Password:', exact=True).fill('Sunny-Day42'); form.get_by_label('Confirm').fill('Sunny-Day42'); form.get_by_role('button', name='Next').click(); form.get_by_role('button', name='Finish').click(); expect(console.locator('tr', has_text='Ama Boateng')).to_be_visible()
+        self.load(); self.machine('HR-03'); self.sign_in('aboateng', 'Sunny-Day42'); p.get_by_label('New password').fill('Rainy-Day43'); p.get_by_label('Confirm password').fill('Rainy-Day43'); p.get_by_role('button', name='OK').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
+    def test_group_membership_opens_a_shared_folder(self):
+        p = self.page
+        def visit():
+            self.machine('HR-03'); self.sign_in('dreyes', 'Welcome-Lab2'); files = self.launch('File Explorer'); address = files.get_by_label('Address'); address.fill('\\\\FS-01\\HR'); address.press('Enter'); return files
+        expect(visit().get_by_role('alert')).to_contain_text('Access is denied'); self.edit("dir = D.setMember(dir, D.list(dir).find(o => o.name === 'HR-Staff').id, D.byLogon(dir, 'dreyes').id, true)"); expect(visit().get_by_text('Interview notes.txt')).to_be_visible()
+    def test_power_loss_on_the_domain_controller_reaches_other_machines(self):
+        p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
+        p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
+
+if __name__ == '__main__': unittest.main()

@@ -36,7 +36,7 @@ h2,h3,p{margin:0}
 .taskbar{position:absolute;inset:auto 0 0;height:44px;background:#101a26f2;color:#fff;display:flex;align-items:stretch;z-index:5}
 .start,.tasks button{border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
 .start{width:48px;flex:none}.start:hover,.tasks button:hover{background:#ffffff1f}
-.tasks{display:flex;flex:1;min-width:0;overflow:hidden}
+.tasks{display:flex;flex:1;min-width:0;overflow:auto hidden;scrollbar-width:none}.tasks button{flex:0 0 auto}
 .tasks button{padding:0 12px;min-width:46px;max-width:190px;border-bottom:2px solid #8ab8dc}.tasks button.open{background:#ffffff24;border-color:#7cc4f5}
 .tasks span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .clock.short{display:grid;align-content:center;text-align:right;padding:0 12px;font-size:12px;line-height:1.3;flex:none}.clock.short b{font-weight:400}
@@ -111,5 +111,27 @@ fieldset{border:1px solid #cfcfcf;margin:0;padding:6px 10px 8px}.two{display:gri
 .cmd pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}.cmd form{display:flex}.cmd input{flex:1;min-width:0;background:none;border:0;padding:0 0 0 2px;color:#fff;outline:0;box-shadow:none}
 /* touch and small screens */
 @media (pointer:coarse){.menu button{min-height:40px}.node{min-height:36px}.grid td{padding-block:9px}.toolbar button{width:40px;height:40px}.menubtn{min-height:38px}.actions button,.form input:not([type=checkbox],[type=radio]),.form select{min-height:38px}.check{min-height:36px}.tabs button{min-height:38px}.form input,.form select,.cmd input{font-size:16px!important}}
-@media (max-width:760px){.window:not(.dialog){inset:0!important;width:100%!important;height:100%!important}.maxbtn{display:none}.tasks span{display:none}.crumb{font-size:16px}.smbody{flex-direction:column}.smnav{width:auto;display:flex;border:0;border-bottom:1px solid #d5dade;padding:0}.smnav button{width:auto;white-space:nowrap;flex:none}.split{flex-direction:column}.tree{width:auto;height:44%;border:0;border-bottom:2px solid #cfcfcf}.orange{display:none}.field{grid-template-columns:1fr;gap:3px}.clock.short span{display:none}.smmain{padding:12px}.list th:nth-child(3),.list td:nth-child(3){display:none}}
+@media (max-width:760px){.window:not(.dialog){inset:0!important;width:100%!important;height:100%!important}.maxbtn{display:none}.tasks span{display:none}.crumb{font-size:16px}.smbody{flex-direction:column}.smnav{width:auto;display:flex;border:0;border-bottom:1px solid #d5dade;padding:0}.smnav button{width:auto;white-space:nowrap;flex:none}.split{flex-direction:column}.tree{width:auto;height:44%;border:0;border-bottom:2px solid #cfcfcf}.orange{display:none}.field{grid-template-columns:1fr;gap:3px}.clock.short span{display:none}.smmain{padding:12px}.split:not(.narrow) .list th:nth-child(3),.split:not(.narrow) .list td:nth-child(3){display:none}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+/* tools in apps.js */
+button.node{width:100%;border:0;background:none;text-align:left;padding:4px 10px;min-height:28px}
+.split.narrow .tree{width:230px}.split.narrow .tree span{overflow:hidden;text-overflow:ellipsis}
+.toolbar.words{align-items:center;min-height:36px}.toolbar.words button{width:auto;height:auto;min-height:28px;padding:2px 10px}.toolbar.words button:disabled{color:#767676}.toolbar.words i{align-self:stretch}
+.note{padding:10px 12px;color:#44515d}.note:empty{display:none}
+.state{white-space:nowrap}.state::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#9aa4ad}.state.ok::before{background:#2f8f46}.state.warn::before{background:#e0a100;border-radius:1px;transform:rotate(45deg)}.state.bad::before{background:#c42b1c;border-radius:1px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}.tally div{color:#fff;padding:8px 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.tally b{font-size:26px;font-weight:600}.tally .bad{background:#b3261a}.tally .warn{background:#8a6100}.tally .ok{background:#2a7a3c}
+.practice{padding:22px;display:grid;gap:14px;justify-items:start;max-width:560px}.practice h2{font-size:20px;font-weight:600}.practice button{min-height:36px;padding:4px 14px;border:1px solid #adadad;background:#e9e9e9}.practice .big{background:#0a68b4;border-color:#0a68b4;color:#fff}.practice blockquote{margin:0;font-size:17px;line-height:1.45}.practice cite{display:block;font-style:normal;font-size:13px;color:#5f6871;margin-top:6px}
+.verdict{background:#eef5fb;padding:9px 11px;user-select:text;-webkit-user-select:text}
+.address{display:flex;gap:6px;padding:6px;background:#f4f4f4}.address input{flex:1;min-width:0;height:30px;border:1px solid #8c959d;padding:0 8px;background:#fff}.address button{min-width:48px;border:1px solid #adadad;background:#e9e9e9}
+.problem{padding:26px;display:grid;gap:12px;justify-items:start;max-width:520px}.problem button{min-height:32px;padding:2px 14px;border:1px solid #adadad;background:#e9e9e9}
+.page{flex:1;overflow:auto;padding:26px 30px;user-select:text;-webkit-user-select:text}.page h1{font-size:26px;margin:0 0 12px}.page p{margin:0 0 10px;font-size:15px}
+.notepad,.nano{flex:1;min-height:0;display:flex;flex-direction:column}.notepad textarea,.nano textarea{flex:1;min-height:220px;border:0;padding:10px;resize:none;font:14px/1.45 Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;color:#111;background:#fff;user-select:text;-webkit-user-select:text;outline:0;box-shadow:none}.nano textarea{background:#111;color:#e6e6e6;min-height:280px}.nano .actions{padding:10px;margin:0}
+.adder{display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 1.2fr auto;gap:6px}.adder button{border:1px solid #adadad;background:#e1e1e1;padding:2px 12px}
+.pane>.gridwrap{max-height:190px}
+.cmd.linux{background:#241026;color:#eee}
+.role .stopped{color:#b3261a;font-weight:600}
+.icons{bottom:8px;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,96px);grid-auto-columns:96px;align-content:start}
+.startmenu{max-height:calc(100% - 52px);overflow:auto}
+.menu{max-height:calc(100% - 8px);overflow:auto}
+@media (max-width:760px){.split.narrow .tree{width:auto;height:auto;max-height:38%}.adder{grid-template-columns:1fr 1fr}.page{padding:18px}}
+@media (pointer:coarse){button.node,.toolbar.words button,.practice button,.address input,.address button,.adder button,.problem button,.link{min-height:40px}.notepad textarea,.nano textarea,.address input{font-size:16px}}

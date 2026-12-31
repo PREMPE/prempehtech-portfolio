@@ -1,0 +1,53 @@
+# Simulated machines: walkthrough and notes
+
+Everything runs in the browser. Accounts, addresses and servers are made up, and nothing connects to a real system.
+State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.systems.v1`. `PrempehDesktop.reset()` starts again.
+
+## Script order
+
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `systems.js`, `winshell.js`, `apps.js`, `desktop.js`, `building.js`, `company.js`, all with `defer`.
+`desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
+
+## Opening a machine
+
+`PrempehDesktop.open({root, device: {id, role, room}, network, power, tasks, onClose})`
+
+- `network()` returns the rack snapshot. It is only read. Add `machines: {ID: false}` for each machine that is off.
+- `tasks` is `[{label, run}]`. Each one appears as a shortcut and in the Start menu. The screen closes before `run()` is called, so `run()` should close the dialog too.
+- `onClose()` is called when the player steps away.
+
+## Training accounts
+
+| Account | Password | Use |
+| --- | --- | --- |
+| Administrator | Training-Lab1 | Servers and management tools |
+| mokafor | Welcome-Lab1 | HR, member of HR-Staff |
+| dreyes | Welcome-Lab2 | HR, not in HR-Staff at first |
+| pnair | Welcome-Lab3 | IT |
+| .\localadmin | Training-Local1 | Any workstation, without the domain |
+
+KIOSK and TECH-02 are guest devices outside the domain, so only the local account works there.
+
+## Walkthrough
+
+1. **Accounts.** On DC-01, sign in as Administrator. Server Manager, Tools, Active Directory Users and Computers. Create a user in Headquarters, Human Resources.
+2. **First sign-in.** On HR-03, sign in as that user and choose a new password. Disable the account on DC-01 and try again.
+3. **Permissions.** On HR-03, sign in as dreyes, open File Explorer and go to `\\FS-01\HR`. Access is denied. Add Daniel Reyes to HR-Staff on DC-01, sign out and in on HR-03, and open it again.
+4. **Effective access.** On FS-01, open File Explorer, select Human Resources, then Properties, Effective access. Change the share permission to Read and compare.
+5. **DNS.** On DC-01, open Services and stop DNS. On HR-03, `ping fs-01` fails and `ping 10.20.10.6` works. Start DNS again.
+6. **DHCP.** Stop DHCP on DC-01. On HR-03, run `ipconfig /release` and `ipconfig /renew`, and look at the address. Start DHCP and renew.
+7. **The rack.** Unplug HR-01 or put its port in another VLAN. Network Connections on HR-01 changes within a second.
+8. **Linux.** On ADMIN, open Hyper-V Manager, take a checkpoint of LNX-01 and connect to it. Edit `/etc/nginx/sites-enabled/default` with `sudo nano`, remove a semicolon, and restart nginx. Read the log, fix it, or apply the checkpoint. Check `http://intranet` in the web browser.
+9. **Storage and backup.** On ADMIN, back up the FS-01 files. On FS-01, open Disk Management and fail one disk: the files still open. Fail the second: they are gone. Replace both disks, create the mirror, and restore from ADMIN.
+10. **Cloud.** On ADMIN, open Cloud portal and connect a network. A range that overlaps 10.20.0.0/16 is refused. Create a virtual machine and ping it from HR-03 before and after allowing office traffic. Run the identity sync.
+11. **Monitoring.** On NOC-01, sign in as Administrator and open Monitoring. Start a practice fault, find the cause and fix it.
+
+## Known gaps
+
+- PowerShell, Event Viewer, roles and features, and Group Policy beyond the password and lockout rules are not included.
+- One domain controller, one file server and one site. No replication or failover.
+- DHCP leases do not expire by themselves, and DNS answers stay cached until `ipconfig /flushdns`.
+- VLANs 1 and 10 lead to the staff network and VLAN 20 to the guest network. A PC in any other VLAN has a link but gets no address.
+- Files hold plain text. Linux has a fixed set of commands, listed by `help`.
+- VMH-01 is managed from ADMIN and IT-MGR. It can be opened directly once the building has a place for it.
+- Practice faults and their checks run in the browser, so they are for learning only. Do not use them for ranked play or prizes.
