@@ -11,10 +11,10 @@ function buildRackModels({
   blocks,
   shadow,
 }) {
-  const black = 0x0c141d,
-    steel = 0x354555,
-    trim = 0x758391,
-    nickel = 0xb0bdc6;
+  const black = 0x101111,
+    steel = roomMetal.graphite,
+    trim = roomMetal.rail,
+    nickel = roomMetal.nickel;
   const circuits = network(),
     jacks = new Map(),
     ports = new Map();
@@ -39,7 +39,7 @@ function buildRackModels({
         g.fillStyle = color;
         g.fillRect(x, y, w, h);
       };
-      const text = (value, x, y, sz, color = "#e3edf5") => {
+      const text = (value, x, y, sz, color = "#f5f5ef") => {
         g.font = "bold " + sz + "px sans-serif";
         g.fillStyle = color;
         g.fillText(value, x, y);
@@ -116,8 +116,8 @@ function buildRackModels({
     for (let i = 0; i < 20; i++)
       box(x, 2.795, -4.82 + i * 0.247, 0.52, 0.029, 0.044, trim);
     const colors = [
-      0x1884d2, 0x2351ac, 0xffba39, 0xffcc44, 0xf0ece4, 0x12899d, 0x1884d2,
-      0x2351ac,
+      0x1c1c1b, 0x2469be, 0xea7924, 0xf8be2c, 0xf0ece4, 0x259453, 0x1c1c1b,
+      0x2469be,
     ];
     colors.forEach((color, i) => {
       const px = x + (i - 3.5) * 0.052,
@@ -141,46 +141,46 @@ function buildRackModels({
     box(x, 2.47, 0.144, 0.46, 0.02, 0.19, black);
   }
   const rails = label("rails", 64, 1920, (fill, text) => {
-    fill("#465463", 0, 0, 64, 1920);
+    fill("#505150", 0, 0, 64, 1920);
     for (let u = 1; u <= 12; u++) {
       const y = 160 * (12 - u);
-      fill("#8d99aa", 0, y, 64, 2);
-      fill("#26313c", 5, y + 48, 54, 59);
+      fill("#979894", 0, y, 64, 2);
+      fill("#242523", 5, y + 48, 54, 59);
       text(String(u).padStart(2, "0"), 10, y + 80, 38);
       for (const dy of [15, 121]) {
-        fill("#9babb4", 17, y + dy, 31, 28);
-        fill("#081019", 19, y + dy, 26, 24);
+        fill("#a6a7a4", 17, y + dy, 31, 28);
+        fill("#080909", 19, y + dy, 26, 24);
       }
     }
   });
   const grille = label("mesh", 512, 1024, (fill) => {
-    fill("#3f4b5a", 0, 0, 512, 1024);
+    fill("#404140", 0, 0, 512, 1024);
     for (let row = 0; row < 96; row++)
       for (let col = 0; col < 42; col++)
-        fill("#0c131b", col * 12 + (row % 2) * 5, row * 10.8, 9, 8);
+        fill("#0e0f0f", col * 12 + (row % 2) * 5, row * 10.8, 9, 8);
   });
   const service = label("service", 512, 896, (fill, text) => {
-    fill("#273544", 0, 0, 512, 896);
-    fill("#415364", 1, 0, 510, 4);
+    fill("#242525", 0, 0, 512, 896);
+    fill("#484948", 1, 0, 510, 4);
     for (const y of [48, 642])
       for (let n = 0; n < 12; n++) {
-        fill("#101922", 46, y + n * 16, 420, 9);
-        fill("#516374", 46, y + n * 16 + 9, 420, 2);
+        fill("#101111", 46, y + n * 16, 420, 9);
+        fill("#555654", 46, y + n * 16 + 9, 420, 2);
       }
-    fill("#e8edf2", 60, 377, 246, 120);
+    fill("#efefeb", 60, 377, 246, 120);
     fill("#ffbf26", 60, 377, 246, 30);
-    text("!   ELECTRICAL HAZARD", 70, 392, 19, "#141923");
-    text("ISOLATE BOTH SUPPLIES", 71, 433, 16, "#141923");
+    text("!   ELECTRICAL HAZARD", 70, 392, 19, "#171715");
+    text("ISOLATE BOTH SUPPLIES", 71, 433, 16, "#171715");
     for (let i = 0; i < 53; i++)
-      fill("#293039", 72 + i * 4, 452, (i % 3) + 1, 30);
+      fill("#32332f", 72 + i * 4, 452, (i % 3) + 1, 30);
   });
   function frame(x, index) {
     const title = label("title" + index, 1024, 130, (fill, text) => {
-      fill("#1a2836", 0, 0, 1024, 130);
-      fill(index ? "#4ec8c5" : "#67b0ee", 0, 0, 163, 130);
-      text("0" + (index + 1), 37, 69, 77, "#0a1c2c");
+      fill("#1a1b1a", 0, 0, 1024, 130);
+      fill(index ? "#edb54a" : "#dbdcd7", 0, 0, 163, 130);
+      text("0" + (index + 1), 37, 69, 77, "#151716");
       text(index ? "SWITCH RACK" : "SERVER CABINET", 194, 65, 56);
-      text("12U", 912, 65, 38, "#9eafbc");
+      text("12U", 912, 65, 38, "#c0c2bc");
     });
     shadow(x, 0, 2.35, 2.2, 0.64);
     box(x, 0.1, 0, 1.24, 0.071, 1.26, black, "rack");
@@ -213,7 +213,7 @@ function buildRackModels({
             [a, 0.13, -0.44],
           ],
           0.015,
-          [0x52626c, 0x1e75b8, 0xe7b13f][i],
+          [0x242422, 0x27864b, 0xe0771d][i],
         );
       }
     }
@@ -225,13 +225,13 @@ function buildRackModels({
     box(x, 2.15, 0, 1.11, 0.18, 1.19, black, "rack");
     if (index) {
       const panelArt = label("panel", 1200, 151, (fill, text) => {
-        fill("#303d49", 0, 0, 1200, 151);
+        fill("#373937", 0, 0, 1200, 151);
         for (let i = 0; i < 24; i++) {
           const x = 60 + 47 * i;
-          fill("#e0e6e6", x - 21, 20, 43, 35);
-          text(String(i + 1).padStart(2, "0"), x - 15, 38, 26, "#182634");
-          fill("#8899a7", x - 21, 73, 42, 40);
-          fill("#09121b", x - 17, 76, 34, 33);
+          fill("#f0efea", x - 21, 20, 43, 35);
+          text(String(i + 1).padStart(2, "0"), x - 15, 38, 26, "#181a17");
+          fill("#929490", x - 21, 73, 42, 40);
+          fill("#0c0d0c", x - 17, 76, 34, 33);
         }
       });
       panel(x, 2.15, 0.65, 1.08, 0.14, panelArt);
@@ -244,15 +244,15 @@ function buildRackModels({
         const feed = side < 0 ? "A" : "B";
         const supplied = cabinet.feeds[feed] && cabinetSupply();
         const meter = label("pdu" + feed, 480, 122, (fill, text) => {
-          fill("#151e27", 0, 0, 480, 122);
-          fill("#344959", 0, 0, 199, 122);
+          fill("#141615", 0, 0, 480, 122);
+          fill("#404240", 0, 0, 199, 122);
           text("PDU " + feed, 17, 62, 48);
           text(
             supplied ? "ONLINE" : "OFF",
             234,
             61,
             46,
-            supplied ? "#6ff8ba" : "#aab4c2",
+            supplied ? "#6ff8ba" : "#babbb7",
           );
         });
         panel(x + 0.257 * side, 2.15, 0.65, 0.44, 0.12, meter);
@@ -260,16 +260,25 @@ function buildRackModels({
     }
     ladder(x);
   }
+  // A satin highlight and fine horizontal grain on the aluminium fascias.
+  function brushedFace(fill, height) {
+    for (let y = 0; y < height; y++) {
+      const shine = Math.cos((y / height - 0.29) * Math.PI * 1.4);
+      const grain = ((y * 37) % 11) - 5;
+      const level = Math.round(177 + 22 * shine + grain);
+      fill(`rgb(${level}, ${level + 1}, ${level - 1})`, 0, y, 1024, 1);
+    }
+  }
   function compute(id, x, y, target) {
     const serverPanel = label("server" + id, 1024, 76, (fill, text) => {
-      fill("#98abbc", 0, 0, 1024, 76);
-      text(id, 18, 40, 46, "#0b1b28");
+      brushedFace(fill, 76);
+      text(id, 18, 40, 46, "#111210");
       text(
         building.room.machines.find((m) => m[0] === id)[3].toUpperCase(),
         290,
         40,
         34,
-        "#243749",
+        "#272927",
       );
     });
     panel(x, y + 0.11, 0.65, 0.97, 0.07, serverPanel, target);
@@ -293,7 +302,7 @@ function buildRackModels({
             [x + 0.54 * side, y + 0.06, -0.55],
           ],
           0.016,
-          side < 0 ? 0x101620 : 0x3569b1,
+          side < 0 ? 0x141414 : 0x414140,
           target,
         );
       }
@@ -301,15 +310,15 @@ function buildRackModels({
   }
   function access(id, x, y, target) {
     const face = label(id, 1024, 144, (fill, text) => {
-      fill("#acbbc8", 0, 0, 1024, 144);
-      fill("#283e52", 0, 0, 172, 144);
+      brushedFace(fill, 144);
+      fill("#262725", 0, 0, 172, 144);
       text(id.toUpperCase(), 17, 36, 40);
       for (let i = 0; i < 12; i++)
         for (let row = 0; row < 2; row++) {
           const dx = 210 + i * 64,
             dy = 12 + row * 64;
-          fill("#405264", dx, dy, 56, 55);
-          fill("#0d1722", dx + 3, dy + 5, 50, 46);
+          fill("#585a56", dx, dy, 56, 55);
+          fill("#121311", dx + 3, dy + 5, 50, 46);
           for (let j = 0; j < 8; j++)
             fill("#e8a94a", dx + 7 + j * 5.5, dy + 5, 3, 8);
         }

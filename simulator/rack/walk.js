@@ -96,9 +96,9 @@ function enterRoom(renderer, stage, bar) {
     c.width = 512;
     c.height = 104;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#102339";
+    ctx.fillStyle = "#242623";
     ctx.fillRect(0, 0, 512, 104);
-    ctx.fillStyle = "#83f4da";
+    ctx.fillStyle = "#fff5dc";
     ctx.font = "bold 45px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(text, 256, 68, 490);
@@ -110,7 +110,7 @@ function enterRoom(renderer, stage, bar) {
     resources.add(plate.material);
     return plate;
   }
-  world.background = new T.Color(0xa9bac7);
+  world.background = new T.Color(0xd5d5cd);
   const interior = roomInterior({
     T,
     world,
@@ -169,7 +169,7 @@ function enterRoom(renderer, stage, bar) {
       );
       const tube = new T.TubeGeometry(curve, 48, 0.014, 8, false);
       const [cx, cy, cz] = points.at(-1);
-      box(cx, cy, cz, 0.042, 0.037, 0.079, 0x97abc1, id);
+      box(cx, cy, cz, 0.042, 0.037, 0.079, 0xaaaead, id);
       box(
         cx,
         cy,
@@ -180,7 +180,7 @@ function enterRoom(renderer, stage, bar) {
         run.connected ? 0x2368ca : 0xc07112,
         id,
       );
-      box(outlet, 0.32, -4.919, 0.061, 0.056, 0.025, 0x1c2838, id);
+      box(outlet, 0.32, -4.919, 0.061, 0.056, 0.025, 0x202120, id);
       resources.add(tube);
       const mat = new T.MeshStandardMaterial({
         color: run.connected ? 0x167cdb : 0xffab49,

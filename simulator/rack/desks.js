@@ -20,10 +20,10 @@ function buildDesk({
     matt = "matt",
     led = "led";
   const cream = 0xe7e7e1,
-    silver = 0xb4bfc7,
-    black = 0x141a20,
-    ink = 0x27303a,
-    rubber = 0x0c0e11;
+    silver = 0xbdbfbe,
+    black = 0x171818,
+    ink = 0x30302e,
+    rubber = 0x0d0e0e;
   const powered = powerById[id] !== false;
   const executive = page === "office",
     reception = page === "lobby",
@@ -31,12 +31,12 @@ function buildDesk({
   const accent =
     {
       office: 0x995234,
-      hr: 0x597772,
-      lobby: 0x286765,
-      sales: 0x294863,
-      finance: 0x435668,
-    }[page] || 0x394655;
-  const frame = executive ? 0x443931 : technical ? ink : 0x95a0aa;
+      hr: 0x68735a,
+      lobby: 0x405c4b,
+      sales: 0x85543d,
+      finance: 0x654e4d,
+    }[page] || 0x3a3b39;
+  const frame = executive ? 0x443931 : technical ? ink : 0x999994;
   const vec = (a, b, c) => new T.Vector3(a, b, c);
   const identity = new T.Matrix4();
   let local = identity;
@@ -150,14 +150,14 @@ function buildDesk({
     const linked = E.linkUp(network(), hostIds[id] + "/1");
     canvasPanel(cx, cy, cz, w, h, (g, W, H) => {
       const bg = g.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, "#061630");
-      bg.addColorStop(0.52, "#174e8a");
-      bg.addColorStop(1, "#086263");
+      bg.addColorStop(0, "#131d21");
+      bg.addColorStop(0.52, "#29464e");
+      bg.addColorStop(1, "#456156");
       g.fillStyle = bg;
       g.fillRect(0, 0, W, H);
       for (let i = 0; i < 26; i++) {
         const a = i / 25;
-        g.strokeStyle = "rgba(143,245,248," + (0.12 + 0.27 * a) + ")";
+        g.strokeStyle = "rgba(189,228,203," + (0.12 + 0.27 * a) + ")";
         g.lineWidth = 2;
         g.beginPath();
         g.moveTo(W * 0.33, H);
@@ -176,7 +176,7 @@ function buildDesk({
       g.fillText(id, 40, 110);
       g.font = "30px system-ui";
       g.fillText(rooms[page], 42, 162);
-      g.fillStyle = "#031729bb";
+      g.fillStyle = "#101514cf";
       g.fillRect(0, H - 84, W, 84);
       g.fillStyle = "white";
       g.font = "600 27px system-ui";
@@ -294,7 +294,7 @@ function buildDesk({
       1.78,
       0.052,
       0.88,
-      pale ? cream : technical ? 0x485864 : 0xb38a61,
+      pale ? cream : technical ? 0x575955 : 0xb38a61,
       id,
     );
     top.receiveShadow = true;
@@ -325,7 +325,7 @@ function buildDesk({
       for (let i = 0; i < 3; i++) {
         const h = i === 0 ? 0.295 : 0.138,
           y = i === 0 ? 0.218 : 0.304 + 0.157 * i;
-        block(s * 0.516, y, 0.364, 0.393, h, 0.023, pale ? 0xd1d6d7 : 0x454b50);
+        block(s * 0.516, y, 0.364, 0.393, h, 0.023, pale ? 0xd8d6d1 : 0x4c4d49);
         block(
           s * 0.516,
           y + h * 0.26,
@@ -360,7 +360,7 @@ function buildDesk({
           step * (space ? 7.88 : 0.89),
           0.013,
           0.0228,
-          j === 19 ? accent : 0x46525c,
+          j === 19 ? accent : 0x525450,
         );
       }
   }
@@ -392,7 +392,7 @@ function buildDesk({
     if (!kiosk) {
       if (laptop)
         soft(0, 0.813, 0.132, 0.554, 0.025, 0.26, 0.01, silver, metal);
-      else block(0.059, 0.802, 0.222, 0.93, 0.004, 0.347, 0x26343e);
+      else block(0.059, 0.802, 0.222, 0.93, 0.004, 0.347, 0x333532);
       keyboard(0, laptop ? 0.144 : 0.211, laptop ? 0.477 : 0.51);
       const mouse = new T.SphereGeometry(0.044, 12, 9)
         .scale(1, 0.71, 1.56)
@@ -429,7 +429,7 @@ function buildDesk({
       soft(tx, 1.057, -0.06, 0.217, 0.452, 0.436, 0.016, ink);
       block(tx, 1.055, 0.162, 0.198, 0.433, 0.012, black);
       for (let i = 0; i < 24; i++)
-        block(tx, 0.872 + i * 0.01, 0.17, 0.159, 0.004, 0.006, 0x36424b);
+        block(tx, 0.872 + i * 0.01, 0.17, 0.159, 0.004, 0.006, 0x373937);
       for (let i = 0; i < 2; i++)
         block(
           tx - 0.043 + i * 0.046,
@@ -438,7 +438,7 @@ function buildDesk({
           0.031,
           0.015,
           0.005,
-          0x647789,
+          0x737571,
         );
       rod(
         [tx + 0.061, 1.153, 0.17],
@@ -472,7 +472,7 @@ function buildDesk({
       0.008,
       black,
     );
-    const range = technical ? 0x1e8a98 : accent;
+    const range = technical ? 0x926144 : accent;
     for (let i = 0; i < 3; i++)
       block(
         -0.631,
@@ -481,11 +481,11 @@ function buildDesk({
         0.28,
         0.023,
         0.366,
-        [range, cream, 0x475765][i],
+        [range, cream, 0x575955][i],
       );
     block(-0.641, 0.878, 0.095, 0.231, 0.006, 0.331, cream);
     for (let i = 0; i < 7; i++)
-      block(-0.649, 0.882, -0.024 + i * 0.015, 0.17, 0.001, 0.002, 0x748599);
+      block(-0.649, 0.882, -0.024 + i * 0.015, 0.17, 0.001, 0.002, 0x818580);
     rod([-0.741, 0.891, -0.01], [-0.531, 0.891, 0.053], 0.006, ink);
     rod(
       [-0.668, 0.8, -0.255],
@@ -508,7 +508,7 @@ function buildDesk({
     );
   }
   function copyStation() {
-    soft(0, 1.043, -0.04, 0.717, 0.47, 0.576, 0.028, 0xbfc9cd);
+    soft(0, 1.043, -0.04, 0.717, 0.47, 0.576, 0.028, 0xc8c9c5);
     block(0, 1.069, 0.25, 0.677, 0.404, 0.022, ink);
     for (let i = 0; i < 2; i++) {
       const y = 0.924 + 0.145 * i;
@@ -583,12 +583,12 @@ function buildDesk({
     }
   }
   canvasPanel(0, 0.765, 0.442, 0.283, 0.052, (g, w, h) => {
-    g.fillStyle = "#112438";
+    g.fillStyle = "#222421";
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#f2f7f8";
     g.font = "bold 93px system-ui";
     g.fillText(id, 35, 102);
-    g.fillStyle = "#84d3c0";
+    g.fillStyle = "#bcd8ba";
     for (let i = 0; i < 25; i++)
       g.fillRect(590 + 5 * i, 30, 1 + ((i * i) % 4), 74);
   });
