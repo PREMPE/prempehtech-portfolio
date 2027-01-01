@@ -2,6 +2,7 @@
   color-scheme: light;
   --canvas: #e7f2ff;
   --surface: #fff;
+  --control: #cce6ff;
   --line: #cedeee;
   --ink: #122941;
   --muted: #425974;
@@ -84,16 +85,16 @@ nav strong {
 button,
 select,
 input {
-  background: var(--surface);
-  border: 1px solid #aec6dd;
+  background: var(--control);
+  border: 1px solid #78a9d7;
   color: var(--ink);
   padding: 11px 14px;
   border-radius: 8px;
   cursor: pointer;
   font: 600 14px system-ui;
 }
-/* Keep the hardware controls and switch terminal charcoal. */
-:where(.unit > span, .patch-panel, .server-frame, form) button,
+/* Preserve the appearance of physical jacks and the switch terminal. */
+:where(.patch-panel) button,
 form input {
   background: #303332;
   border-color: #656c69;
@@ -107,9 +108,12 @@ select:hover {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
-button[aria-current="true"],
-.primary,
+nav .primary,
 .scene + .bar > button:first-child {
+  border-color: var(--blue);
+}
+button[aria-current="true"],
+main .primary {
   background: var(--blue);
   color: white;
   border-color: transparent;
@@ -124,8 +128,7 @@ aside,
 .panel,
 .cabinet,
 .edge,
-.facility,
-.sites button {
+.facility {
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
@@ -178,7 +181,7 @@ img {
 }
 .spot,
 .floor span {
-  background: var(--surface);
+  background: var(--control);
   color: var(--ink);
   border: 1px solid white;
   box-shadow: 0 2px 9px #081c3770;
@@ -683,9 +686,7 @@ dialog > button + button {
   left: 50%;
   transform: translateX(-50%);
   border-radius: 20px;
-  background: #f1f6ff;
-  border: 2px solid #bdc6d5;
-  color: #152c44;
+  border-width: 2px;
   box-shadow: 0 4px 8px #0008;
   padding: 7px 12px;
   font-size: 12px;
@@ -700,6 +701,7 @@ dialog > button + button {
   padding: 0 0 12px;
   border-radius: 12px;
   font-weight: 700;
+  box-shadow: var(--shadow);
 }
 .sites img {
   width: 100%;
