@@ -1,3 +1,17 @@
+:root {
+  --base: #151716;
+  --card: #202322;
+  --edge: #414543;
+  --pale: #bcbfbb;
+  color: #f1f2ef;
+}
+header {
+  background: var(--card);
+}
+nav a,
+.intro p {
+  color: #d3d5d0;
+}
 .intro {
   margin: clamp(2rem, 5vw, 4rem) auto 2rem;
 }
@@ -29,7 +43,7 @@ img:hover {
 }
 figcaption {
   margin-top: 0.85rem;
-  color: #bad0e2;
+  color: #cacdc7;
 }
 strong,
 h2 {

@@ -26,7 +26,7 @@ function buildHall({
     right = left + 12 * rows[0].length,
     mid = (left + right) / 2;
   const width = right - left;
-  const accent = upper ? 0xd59f5c : 0x298592;
+  const accent = upper ? 0xb66d43 : 0x758464;
   const doors = [];
   const label = (text, x, y, z, w, angle, id) => {
     const panel = sign(text, x, y, z, w, id);
@@ -35,10 +35,10 @@ function buildHall({
   };
   const lift = upper ? "room" : "finance";
   const liftLabel = upper ? "Lift to Floor 01" : "Lift to Floor 02";
-  const navy = 0x203243,
-    metal = 0x83959d,
-    trim = 0x445967;
-  const tint = upper ? "#ffcd87" : "#87e2da";
+  const charcoal = 0x302f2b,
+    metal = roomMetal.aluminium,
+    trim = 0x514f49;
+  const tint = upper ? "#ffcd87" : "#d3e0b9";
   const number = (id) =>
     id === "sales"
       ? "202"
@@ -99,24 +99,24 @@ function buildHall({
           const shade = 0.62 + 0.38 * Math.min(1, Math.sqrt(edge / 66));
           const ix = (w * j + i) * 4;
           pixels.data[ix] = base * shade;
-          pixels.data[ix + 1] = (base + 9) * shade;
-          pixels.data[ix + 2] = (base + 16) * shade;
+          pixels.data[ix + 1] = (base - 1) * shade;
+          pixels.data[ix + 2] = (base - 4) * shade;
           pixels.data[ix + 3] = 255;
         }
       g.putImageData(pixels, 0, 0);
       for (const y of [73, 439]) pool(g, 192, y, 192, 119, "#fff1cd30");
-      pool(g, 192, 256, 201, 218, "#f1fcff27");
+      pool(g, 192, 256, 201, 218, "#fffff92b");
     },
     width / 3,
   );
   const wall = paint(512, 384, (g, w, h) => {
     const color = g.createLinearGradient(0, 0, 0, h);
     for (const [y, c] of [
-      [0, "#737f8d"],
-      [0.13, "#c4cacf"],
-      [0.7, "#cdd2d6"],
-      [0.95, "#b4bcc1"],
-      [1, "#717e8b"],
+      [0, "#86847e"],
+      [0.13, "#d5d3ca"],
+      [0.7, "#dfdcd3"],
+      [0.95, "#c5c1b9"],
+      [1, "#817e77"],
     ])
       color.addColorStop(y, c);
     g.fillStyle = color;
@@ -134,11 +134,11 @@ function buildHall({
     384,
     512,
     (g, w, h) => {
-      g.fillStyle = "#a7b1b8";
+      g.fillStyle = "#b6b4ac";
       g.fillRect(0, 0, w, h);
       for (let i = 0; i < w; i += 96)
         for (let j = 0; j < h; j += 128) {
-          g.fillStyle = "#d6dcdf";
+          g.fillStyle = "#dcdad4";
           g.fillRect(i + 2, j + 2, 92, 124);
         }
       for (const y of [94, 418]) pool(g, 192, y, 225, 111, "#fffedae6");
@@ -146,8 +146,8 @@ function buildHall({
     width / 3,
   );
   const art = [
-    ["#254956", "#427882", "#d6a868"],
-    ["#182d40", "#467d92", "#73dcd3"],
+    ["#444b3d", "#868d72", "#d6a868"],
+    ["#393531", "#976048", "#e2bb87"],
   ].map((colors) =>
     paint(320, 432, (g, w, h) => {
       g.fillStyle = "#efece4";
@@ -183,13 +183,13 @@ function buildHall({
   );
   const pane = paint(256, 384, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, w, h);
-    sky.addColorStop(0, "#627786");
-    sky.addColorStop(0.42, "#334759");
-    sky.addColorStop(1, "#8fa6af");
+    sky.addColorStop(0, "#777b73");
+    sky.addColorStop(0.42, "#404541");
+    sky.addColorStop(1, "#b8b8ad");
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 7; i++) {
-      g.fillStyle = "#d9eeec7a";
+      g.fillStyle = "#f4f3e37a";
       g.fillRect(0, 139 + 14 * i, w, 9);
     }
     g.fillStyle = "#ffffff29";
@@ -199,8 +199,8 @@ function buildHall({
     g.lineTo(0, 189);
     g.fill();
   });
-  face(box(mid, -0.06, 7, width, 0.12, 4, navy), floorMat);
-  face(box(mid, 3.45, 7, width, 0.1, 4, navy), ceiling);
+  face(box(mid, -0.06, 7, width, 0.12, 4, charcoal), floorMat);
+  face(box(mid, 3.45, 7, width, 0.1, 4, charcoal), ceiling);
   for (let x = left + 1.5; x < right; x += 3) {
     for (const s of [-1, 1]) {
       box(x, 3.371, 7 + s * 1.17, 2.8, 0.04, 0.13, trim).castShadow = false;
@@ -227,8 +227,8 @@ function buildHall({
       const open = id === page;
       for (const s of [-1, 1]) {
         const axis = x + s * 3.5;
-        face(board(axis, 1.7, 0, 5, 3.4, 0.1, navy), wall);
-        board(axis, 0.094, 0.073, 5, 0.188, 0.046, navy);
+        face(board(axis, 1.7, 0, 5, 3.4, 0.1, charcoal), wall);
+        board(axis, 0.094, 0.073, 5, 0.188, 0.046, charcoal);
         board(axis, 0.191, 0.076, 5, 0.018, 0.051, metal);
         board(x + s * 1.52, 1.65, 0.069, 0.88, 3.3, 0.053, 0x865b40);
         for (let n = 0; n < 6; n++)
@@ -239,18 +239,18 @@ function buildHall({
             0.022,
             3.3,
             0.026,
-            navy,
+            charcoal,
           );
         board(x + s * 1.971, 1.65, 0.072, 0.033, 3.3, 0.036, metal);
-        board(axis, 1.71, 0.092, 1.12, 1.505, 0.068, navy);
+        board(axis, 1.71, 0.092, 1.12, 1.505, 0.068, charcoal);
         face(
-          board(axis, 1.71, 0.133, 1.06, 1.447, 0.027, navy),
+          board(axis, 1.71, 0.133, 1.06, 1.447, 0.027, charcoal),
           art[(i + far + (s > 0 ? 1 : 0)) % 2],
         );
         board(axis, 2.52, 0.114, 0.86, 0.038, 0.11, trim);
         board(axis, 2.495, 0.156, 0.813, 0.014, 0.029, 0xffe5ad);
       }
-      board(x, 2.96, 0, 2, 0.88, 0.1, navy);
+      board(x, 2.96, 0, 2, 0.88, 0.1, charcoal);
       if (!id) {
         board(x, 1.26, 0, 2, 2.52, 0.1, trim);
         for (let j = 0; j < 15; j++)
@@ -260,18 +260,18 @@ function buildHall({
       doors.push({ x, z, id });
       const target = "door/" + id;
       for (const s of [-1, 1]) {
-        board(x + s, 1.27, 0, 0.118, 2.54, 0.229, navy, target);
+        board(x + s, 1.27, 0, 0.118, 2.54, 0.229, charcoal, target);
         board(x + s * 0.959, 1.27, 0.12, 0.019, 2.54, 0.012, metal, target);
       }
-      board(x, 2.528, 0.032, 2.13, 0.109, 0.19, navy, target);
+      board(x, 2.528, 0.032, 2.13, 0.109, 0.19, charcoal, target);
       board(x, 0.008, 0, 1.97, 0.016, 0.273, metal, target);
       if (!open) {
         for (const s of [-1, 1]) {
           const center = x + s * 0.47;
           board(center, 1.25, 0, 0.937, 2.46, 0.102, 0x865b40, target);
-          board(center, 1.573, 0.057, 0.714, 1.435, 0.024, navy, target);
+          board(center, 1.573, 0.057, 0.714, 1.435, 0.024, charcoal, target);
           face(
-            board(center, 1.573, 0.077, 0.645, 1.369, 0.024, navy, target),
+            board(center, 1.573, 0.077, 0.645, 1.369, 0.024, charcoal, target),
             pane,
           );
           board(center, 0.206, 0.066, 0.878, 0.24, 0.027, metal, target);
@@ -281,15 +281,15 @@ function buildHall({
         }
       }
       const px = x + d * 1.509;
-      board(px, 1.598, 0.149, 0.73, 0.41, 0.069, navy, target);
+      board(px, 1.598, 0.149, 0.73, 0.41, 0.069, charcoal, target);
       label(number(id), px, 1.598, z + d * 0.19, 0.642, angle, target);
-      board(px, 1.049, 0.164, 0.155, 0.236, 0.078, navy, target);
+      board(px, 1.049, 0.164, 0.155, 0.236, 0.078, charcoal, target);
       board(px, 1.123, 0.206, 0.095, 0.012, 0.01, 0x38dfaf, target);
       label(rooms[id], x, 2.849, z + d * 0.088, 1.903, angle, target);
     }
   }
   label("CORRIDOR", 0, 2.95, 4.91, 1.84, Math.PI);
-  for (const x of [left, right]) box(x, 1.7, 7, 0.12, 3.4, 4, navy);
+  for (const x of [left, right]) box(x, 1.7, 7, 0.12, 3.4, 4, charcoal);
   const elevator = "door/" + lift;
   for (const s of [-1, 1]) {
     box(right - 0.106, 1.23, 7 + s * 0.542, 0.1, 2.46, 1.068, metal, elevator);
@@ -310,7 +310,7 @@ function buildHall({
       0.07,
       2.445,
       0.958,
-      0xacb7bb,
+      0xb6b7b2,
       elevator,
     );
     box(
@@ -336,7 +336,7 @@ function buildHall({
     box(left + 0.112, 1.545, 7 + s * 1.562, 0.081, 3.09, 0.66, 0x865b40);
   }
   box(right - 0.164, 2.46, 7, 0.173, 0.148, 2.35, trim, elevator);
-  box(right - 0.17, 1.323, 8.517, 0.117, 0.54, 0.259, navy, elevator);
+  box(right - 0.17, 1.323, 8.517, 0.117, 0.54, 0.259, charcoal, elevator);
   box(right - 0.232, 1.323, 8.517, 0.015, 0.109, 0.109, 0x38dfaf, elevator);
   label(liftLabel, right - 0.213, 2.824, 7, 2.223, -Math.PI / 2, elevator);
   label(
@@ -350,7 +350,7 @@ function buildHall({
   // Two-sided overhead wayfinding remains legible while walking in either direction.
   for (let i = 0; i < rows[0].length; i++) {
     const x = left + 9.8 + 12 * i;
-    box(x, 2.77, 7, 0.119, 0.52, 2.42, navy);
+    box(x, 2.77, 7, 0.119, 0.52, 2.42, charcoal);
     for (const s of [-1, 1]) {
       box(x, 3.211, 7 + s * 0.857, 0.035, 0.421, 0.035, trim);
       const next = s < 0 ? i + 1 : i;
@@ -361,9 +361,9 @@ function buildHall({
         names.map((key) => number(key) + " " + rooms[key]).join("   /   ") ||
         liftLabel;
       const sheet = paint(768, 148, (g, w, h) => {
-        g.fillStyle = "#142a38";
+        g.fillStyle = "#292b27";
         g.fillRect(0, 0, w, h);
-        g.fillStyle = accent === 0x298592 ? "#298592" : "#85542d";
+        g.fillStyle = upper ? "#b66d43" : "#758464";
         g.fillRect(0, 0, 18, h);
         g.fillStyle = tint;
         g.font = "bold 31px sans-serif";
@@ -375,7 +375,7 @@ function buildHall({
         g.font = "bold 38px sans-serif";
         g.fillText(title, 44, 113, w - 78);
       });
-      const plate = box(x + s * 0.067, 2.77, 7, 2.36, 0.455, 0.012, navy);
+      const plate = box(x + s * 0.067, 2.77, 7, 2.36, 0.455, 0.012, charcoal);
       plate.rotation.y = (s * Math.PI) / 2;
       face(plate, sheet);
     }
