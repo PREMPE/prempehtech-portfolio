@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -216,7 +216,7 @@ Use **Floor plan** and **Return to my build** to resume your own wiring.
 
 ## Walk inside a room
 
-In free build, choose a room on the map and select **Explore in 3D**. WebGL is required for this optional view. It loads a local copy of Three.js r160 under the MIT license in `vendor/three-LICENSE.txt`. Each room uses a simplified training layout. Walk through the rear doorway or use **Corridor** to reach the hall. Walk to a numbered door and enter the room. The lift at the end connects the two Toronto floors. Ottawa remains a separate site reached from the map.
+In free build, choose a room on the map and select **Explore in 3D**. WebGL is required for this optional view. It loads a local copy of Three.js r160 under the MIT license in `vendor/three-LICENSE.txt`. Nine spaces share a training layout across two Toronto floors and the Ottawa branch. The room gallery shows rendered views on devices without WebGL. Walk through the rear doorway or use **Corridor** to reach the hall. Walk to a numbered door and enter the room. The lift at the end connects the two Toronto floors. Ottawa remains a separate site reached from the map.
 
 - Walk with WASD or the on-screen buttons. Drag to look around. Arrow keys also move and turn.
 - Select a monitor to open the computer, or select a rack to reach its detailed controls.
@@ -234,3 +234,11 @@ To move a printer between rooms, switch it off, disconnect both ends and remove 
 In the server room, select a vented empty bay in the server cabinet. Choose a server to mount across two units. Select its faceplate to connect PSU A or B and start it. The switch rack uses single bays. Attach the PDU before powering a switch. Use **Open switch rack** for individual patch ports and the console. The front indicators reflect simulated power and patch state. Power and network changes feed Event Viewer even when a desktop is closed.
 
 Room positions, trays and cable lengths are training approximations. The office panorama and materials are credited in `materials/README.md`.
+
+## Enterprise IT curriculum
+
+Open [Lab curriculum](./curriculum/) to follow the published roadmap or filter the catalog by track, progress or keyword. Open a lab by its reference, for example [HOST01](./curriculum/#HOST01). Review the ticket, evidence and network diagram. Apply your settings, review any failed checks, then verify the simulated result. Reference pages link to the original PDF.
+
+These exercises use local practice scenarios with synthetic inputs and expected results. The 3D free build has its own device names, addressing and wiring. Exercises do not provision virtual machines, access cloud subscriptions or affect competition scores. Drafts, verified results and notes stay under `prempeh.build-order.v1` in this browser. **Export record** downloads a readable copy. Use training data only.
+
+The [room gallery](./gallery/) includes the floor plan, equipment close-ups and views captured in the simulator. In a fresh build, install equipment before expecting to see populated racks.

@@ -55,9 +55,12 @@ function roomFinish(T, resources, world) {
     world.add(outside);
   }
   return (color) => {
-    if (color === 0xffffff || color === 0x38dfaf)
+    if (color === 0xffe5ad || color === 0xffffff || color === 0x38dfaf)
       return new T.MeshBasicMaterial({ color });
-    const metal = [0x17222d, 0x506275, 0x27313a, 0x83959d].includes(color);
+    const metal = [
+      0x17222d, 0x506275, 0x27313a, 0x83959d, 0x354555, 0x758391, 0xb0bdc6,
+      0x909ba4,
+    ].includes(color);
     let map = null;
     if ([0x925331, 0x9f6842, 0xb38a61, 0x865b40, 0xdbc197].includes(color)) {
       map = surface("mocha_oak_veneer");

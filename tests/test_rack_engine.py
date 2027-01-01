@@ -16,6 +16,7 @@ class RackEngineTests(unittest.TestCase):
     def test_connection(self): self.check('rack_connection_checks.js')
     def test_printing(self): self.check('rack_printing_checks.js')
     def test_events(self): self.check('rack_events_checks.js')
+    def test_curriculum(self): self.check("rack_curriculum_checks.js")
 
 if __name__ == '__main__':
     unittest.main()

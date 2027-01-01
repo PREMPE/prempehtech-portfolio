@@ -357,19 +357,57 @@ class RackDesktopTests(unittest.TestCase):
         expect(panel).to_contain_text('250 sheets')
         expect(row).to_contain_text('PP-20')
 
+    def test_curriculum_practice_and_progress(self):
+        p = self.page
+        p.set_viewport_size({'width': 375, 'height': 812})
+        p.goto(p.url.rsplit('/', 1)[0] + '/curriculum/')
+        expect(p.locator('.row')).to_have_count(212)
+        p.get_by_role('button', name='Networking').click()
+        expect(p.locator('.row')).to_have_count(30)
+        p.get_by_role('button', name='Clear').click()
+        p.get_by_label('Search labs').fill('HOST01')
+        p.locator('a.row[href="#HOST01"]').click()
+        p.get_by_label('CPU virtualization').select_option('Enable VT-x')
+        p.get_by_label('Proxmox installation target').select_option('Blank NVMe drive')
+        p.get_by_label('Management bridge').select_option('vmbr0')
+        address = p.get_by_label('Management IPv4')
+        apply = p.get_by_role('button', name='Apply & test')
+        address.fill('192.168.2.1')
+        apply.click()
+        expect(address).to_have_attribute('aria-invalid', 'true')
+        expect(p.locator('.checks select')).to_have_count(0)
+        address.fill('192.168.2.200')
+        apply.click()
+        verification = p.locator('.checks select')
+        verify = p.get_by_role('button', name='Verify exercise')
+        verification.select_option('ICMP echo alone')
+        verify.click()
+        expect(verification).to_be_enabled()
+        verification.select_option('HTTPS on TCP 8006')
+        verify.click()
+        expect(verification).to_be_disabled()
+        p.reload()
+        expect(verification).to_be_disabled()
+        p.get_by_role('link', name='All labs').click()
+        p.get_by_label('Progress filter').select_option('done')
+        expect(p.locator('.row')).to_have_count(1)
+        expect(p.locator('.verified')).to_be_visible()
+        self.assertEqual(p.evaluate('document.documentElement.scrollWidth'), 375)
+
     def test_3d_room_cabling_and_desk(self):
         p = self.page
         p.goto(p.url + '?build')
         if not p.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
             self.skipTest('No WebGL2 renderer')
         def click(label):
-            p.get_by_role('button', name=label, exact=True).first.click()
+            p.get_by_role('button', name=label, exact=True).first.click(timeout=30000)
         def point(x, y):
-            canvas = p.locator('.walk canvas')
-            expect(canvas).to_be_visible()
-            expect(canvas).to_have_attribute("data-ready", "true")
+            # Wiring actions rebuild the scene. Wait for the next rendered
+            # frame, including the initial texture decode on software WebGL.
+            canvas = p.locator('.walk canvas[data-ready="true"]')
+            expect(canvas).to_be_visible(timeout=30000)
             size = canvas.bounding_box()
-            canvas.click(position={'x': size['width'] * x, 'y': size['height'] * y})
+            canvas.click(position={'x': size['width'] * x, 'y': size['height'] * y}, timeout=20000)
         click('IT manager')
         click('Explore in 3D')
         point(.5, .43)
@@ -399,7 +437,7 @@ class RackDesktopTests(unittest.TestCase):
         if not p.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
             self.skipTest('No WebGL2 renderer')
         def click(label):
-            p.get_by_role('button', name=label, exact=True).first.click()
+            p.get_by_role('button', name=label, exact=True).first.click(timeout=30000)
         click('Server room')
         click('Explore in 3D')
         click('Corridor')
@@ -438,11 +476,15 @@ class RackDesktopTests(unittest.TestCase):
         click('Server room')
         click('Explore in 3D')
         canvas = p.locator('.walk canvas[data-ready]')
+        # Select the middle of U5 and use the 3D action bar only. Some controls
+        # have the same names in the separate cabinet panel below the canvas.
+        controls = p.locator('.walk ~ p + .bar')
         for x, actions in [(627, ['Install DC-01', 'Connect PSU A', 'Start server']),
                            (719, ['Install sw-01', 'Connect PDU', 'Power up'])]:
             for label in actions:
-                canvas.click(position={'x': x, 'y': 218}, timeout=20000)
-                click(label)
+                canvas.click(position={'x': x, 'y': 213}, timeout=20000)
+                # Each hardware action rebuilds the WebGL scene, including in software rendering.
+                controls.get_by_role('button', name=label, exact=True).click(timeout=20000)
         p.reload()
         expect(p.locator('#tasks')).to_contain_text('1 servers running')
         expect(p.locator('#tasks')).to_contain_text('1 / 2 powered on')
