@@ -1,6 +1,13 @@
 "use strict";
 // Cache decoded images across equipment actions. Each WebGL scene owns its textures.
 const roomImages = new Map();
+// Match the same finishes on the rack, cooling equipment and lift.
+const roomMetal = Object.freeze({
+  graphite: 0x252627,
+  rail: 0x777876,
+  nickel: 0xc4c5c2,
+  aluminium: 0xa3a5a2,
+});
 function loadSurfaces() {
   return Promise.all(
     [
@@ -57,27 +64,28 @@ function roomFinish(T, resources, world) {
   return (color) => {
     if (color === 0xffe5ad || color === 0xffffff || color === 0x38dfaf)
       return new T.MeshBasicMaterial({ color });
-    const metal = [
-      0x17222d, 0x506275, 0x27313a, 0x83959d, 0x354555, 0x758391, 0xb0bdc6,
-      0x909ba4,
-    ].includes(color);
-    let map = null;
+    const metal = Object.values(roomMetal).includes(color);
+    const coated = color === roomMetal.graphite;
+    let map = null,
+      plaster = null;
     if ([0x925331, 0x9f6842, 0xb38a61, 0x865b40, 0xdbc197].includes(color)) {
       map = surface("mocha_oak_veneer");
-      color = 0xffdfbb;
+      // Alternate the oak slats between natural and smoked finishes.
+      color = color === 0x925331 || color === 0x865b40 ? 0xe8b989 : 0xffdbad;
     } else if ([0x596572, 0x778590].includes(color)) {
       map = surface("interior_tiles", 4, 4);
-      color = 0xb5c3d1;
-    } else if ([0xc3cdd3, 0xd4dce0, 0xd2dce2, 0x24475e].includes(color)) {
-      map = surface("white_plaster_02", 6, 3);
-      if (color !== 0x24475e) color = 0xe3f4ff;
+      color = 0xc4c3bf;
+    } else if (color === 0xc3cdd3) {
+      // Keep the plaster relief under a fresh coat of off-white paint.
+      plaster = surface("white_plaster_02", 6, 3);
+      color = 0xf7f6f0;
     }
     return new T.MeshStandardMaterial({
       color,
       map,
-      metalness: metal ? 0.42 : 0,
-      roughness: metal ? 0.32 : 0.8,
-      bumpMap: map,
+      metalness: coated ? 0.12 : metal ? 0.48 : 0,
+      roughness: coated ? 0.72 : metal ? 0.34 : 0.8,
+      bumpMap: plaster || map,
       bumpScale: 0.018,
     });
   };

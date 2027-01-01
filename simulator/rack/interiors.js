@@ -6,20 +6,20 @@ let lastFloor;
 function roomInterior({ T, world, resources, box, blocks }) {
   const plantRoom = page === "room",
     tech = plantRoom || page === "noc" || page === "support";
-  const [accent, trim, subtitle] = {
-    room: ["#193849", "#76e4d7", "INFRASTRUCTURE   /   102"],
-    noc: ["#152c45", "#61dcfd", "SERVICE MONITORING   /   103"],
-    office: ["#313d45", "#ffce91", "TECHNOLOGY   /   101"],
-    hr: ["#304e49", "#a6ded2", "PEOPLE & CULTURE   /   104"],
-    lobby: ["#16394a", "#efc185", "TORONTO   /   HEAD OFFICE"],
-    support: ["#314353", "#ffad60", "FIELD SERVICES   /   106"],
-    finance: ["#35334c", "#d3c0ff", "CORPORATE SERVICES   /   201"],
-    sales: ["#264558", "#ffb979", "CLIENT SERVICES   /   202"],
-    branch: ["#243c39", "#a2e3cd", "OTTAWA   /   REGIONAL OFFICE"],
+  const [paint, accent, subtitle] = {
+    room: ["#d3d3ce", "#555852", "INFRASTRUCTURE   /   102"],
+    noc: ["#d1d1c9", "#38574e", "SERVICE MONITORING   /   103"],
+    office: ["#e4dacf", "#7d482a", "TECHNOLOGY   /   101"],
+    hr: ["#d5d8cb", "#355346", "PEOPLE & CULTURE   /   104"],
+    lobby: ["#e7e1d6", "#785132", "TORONTO   /   HEAD OFFICE"],
+    support: ["#d4d2cc", "#844c26", "FIELD SERVICES   /   106"],
+    finance: ["#dbd7d3", "#6e4145", "CORPORATE SERVICES   /   201"],
+    sales: ["#e4dacf", "#79422b", "CLIENT SERVICES   /   202"],
+    branch: ["#d8dbd1", "#425637", "OTTAWA   /   REGIONAL OFFICE"],
   }[page];
-  const slate = 0x293542,
-    silver = 0x909ba4,
-    dark = 0x141e29;
+  const slate = 0x343635,
+    silver = roomMetal.aluminium,
+    dark = 0x1a1b1b;
   function own(res) {
     resources.add(res);
     return res;
@@ -46,7 +46,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
     g.scale(w, h);
     const gradient = g.createRadialGradient(0, 0, 0, 0, 0, 1);
     gradient.addColorStop(0, color);
-    gradient.addColorStop(1, "transparent");
+    gradient.addColorStop(1, color.slice(0, 7) + "00");
     g.fillStyle = gradient;
     g.fillRect(-1, -1, 2, 2);
     g.restore();
@@ -61,7 +61,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
           map: aoMap,
           transparent: true,
           opacity: strength,
-          color: 0x050813,
+          color: 0x0e0c09,
           depthWrite: false,
         }),
       ),
@@ -72,8 +72,8 @@ function roomInterior({ T, world, resources, box, blocks }) {
     world.add(m);
   }
   const light = new T.DirectionalLight(
-    plantRoom ? 0xe6f6ff : 0xfff2db,
-    plantRoom ? 1.16 : 1.65,
+    plantRoom ? 0xffffff : 0xfff3df,
+    plantRoom ? 1.23 : 1.65,
   );
   light.position.set(plantRoom ? -2 : -4, 6, 3);
   light.castShadow = true;
@@ -89,13 +89,13 @@ function roomInterior({ T, world, resources, box, blocks }) {
   light.shadow.bias = -0.00024;
   light.shadow.normalBias = 0.009;
   light.shadow.radius = 3;
-  world.add(light, new T.HemisphereLight(0xf3f8ff, 0xc3c3cc, 1.45));
-  const bounce = new T.DirectionalLight(0xd2eaff, 0.52);
+  world.add(light, new T.HemisphereLight(0xfffffc, 0xc9c6bf, 1.48));
+  const bounce = new T.DirectionalLight(0xf6f8fa, 0.49);
   bounce.position.set(4, 3, -4);
   world.add(bounce);
-  // A warmer light washes the woodwork, a cooler one picks out the rack fronts.
+  // Neutral work lights keep patch colours legible. Warm lamps wash the oak in the offices.
   const task = new T.PointLight(
-    tech ? 0xd7f5ff : 0xffdda1,
+    tech ? 0xfffef9 : 0xffe1b4,
     tech ? 13 : 8,
     6,
     2,
@@ -117,10 +117,10 @@ function roomInterior({ T, world, resources, box, blocks }) {
           const office =
             page === "office" || page === "lobby" || page === "branch";
           const base = plantRoom
-            ? [125, 142, 153]
+            ? [155, 156, 155]
             : office
-              ? [166, 158, 143]
-              : [79, 93, 107];
+              ? [162, 160, 155]
+              : [107, 106, 102];
           const pixels = g.createImageData(w, h);
           for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++) {
@@ -147,16 +147,16 @@ function roomInterior({ T, world, resources, box, blocks }) {
           if (plantRoom) {
             for (let x = 0; x < w; x += tile)
               for (let y = 0; y < h; y += tile) {
-                g.fillStyle = "#596574";
+                g.fillStyle = "#686a68";
                 g.fillRect(x + 5, y + 5, 3, 3);
                 if ((x === 1024 || x === 1152) && [384, 768].includes(y)) {
-                  g.fillStyle = "#303d49";
+                  g.fillStyle = "#383939";
                   for (let i = 0; i < 17; i++)
                     for (let j = 0; j < 8; j++)
                       g.fillRect(x + 8 + i * 6.7, y + 8 + j * 14, 3.4, 10);
                 }
               }
-            g.fillStyle = "#edb04c";
+            g.fillStyle = "#efa921";
             g.fillRect(937, 482, 426, 4);
             g.fillRect(937, 798, 426, 4);
             g.fillRect(937, 482, 4, 316);
@@ -165,8 +165,8 @@ function roomInterior({ T, world, resources, box, blocks }) {
             g.fillText("KEEP CLEAR     /     SERVICE AISLE", 1000, 827);
           } else {
             for (let i = 0; i < 4; i++) {
-              pool(g, 129, 268 + i * 254, 670, 213, "#f3fbff48");
-              pool(g, w - 129, 268 + i * 254, 620, 201, "#e0f6ff30");
+              pool(g, 129, 268 + i * 254, 670, 213, "#fffffb4a");
+              pool(g, w - 129, 268 + i * 254, 620, 201, "#fffaea3d");
             }
           }
           for (let x = 256; x < w; x += 512)
@@ -205,13 +205,13 @@ function roomInterior({ T, world, resources, box, blocks }) {
        vec2 offset = abs(plane - clamp(floor(plane / cell + .5), vec2(-1.), vec2(1.)) * cell);
        vec2 strip = 1. - smoothstep(vec2(.09, .025), vec2(1.6,.81), offset);
        float edge = 1. - clamp(-normalize(sight).y, 0., 1.);
-       outgoingLight += vec3(.86,.93,1.) * (.052 + .14 * edge) * strip.x * strip.y;
+       outgoingLight += vec3(1.,.994,.97) * (.052 + .14 * edge) * strip.x * strip.y;
        #include <opaque_fragment>`,
         );
     };
   }
   const overhead = texture(1152, 960, (g, w, h) => {
-    g.fillStyle = plantRoom ? "#778492" : "#858788";
+    g.fillStyle = plantRoom ? "#a9aaa7" : "#a8a7a2";
     g.fillRect(0, 0, w, h);
     for (let col = 0; col < 12; col++)
       for (let row = 0; row < 10; row++) {
@@ -219,16 +219,16 @@ function roomInterior({ T, world, resources, box, blocks }) {
           y = row * 96;
         g.fillStyle = (col + row) % 3 === 0 ? "#ffffff09" : "#00000006";
         g.fillRect(x, y, 96, 96);
-        g.strokeStyle = "#26323c55";
+        g.strokeStyle = "#34353159";
         g.strokeRect(x + 1.5, y + 1.5, 93, 93);
-        g.fillStyle = "#19202420";
+        g.fillStyle = "#24252221";
         for (let n = 0; n < 128; n++)
           g.fillRect(x + ((n * 17) % 93), y + ((n * n + 7 * n) % 91), 1, 1);
       }
     for (const x of [192, 576, 960])
       for (const y of [192, 480, 768]) {
-        pool(g, x, y, 210, 145, "#eaf6ff94");
-        pool(g, x, y, 132, 50, "#f6fbffff");
+        pool(g, x, y, 210, 145, "#fffff694");
+        pool(g, x, y, 132, 50, "#fffefaff");
       }
   });
   const ceiling = box(0, 3.45, 0, 12, 0.1, 10, 0xe3e7eb);
@@ -252,8 +252,8 @@ function roomInterior({ T, world, resources, box, blocks }) {
     if (plantRoom) {
       box(6.04 * s, 1.7, 0, 0.1, 3.4, 10, 0xc3cdd3);
       for (const z of [-3, 0, 3]) {
-        box(5.8 * s, 1.34, z, 0.31, 2.65, 1.63, 0x99a6af);
-        box(5.63 * s, 1.34, z, 0.04, 2.53, 1.56, 0xd1d8dc);
+        box(5.8 * s, 1.34, z, 0.31, 2.65, 1.63, 0x999b98);
+        box(5.63 * s, 1.34, z, 0.04, 2.53, 1.56, 0xe0e1dd);
         for (const y of [0.52, 2.15]) {
           box(5.59 * s, y, z, 0.05, 0.73, 1.37, slate);
           for (let i = 0; i < 13; i++)
@@ -273,33 +273,47 @@ function roomInterior({ T, world, resources, box, blocks }) {
         box(5.96 * s, 1.86, j, 0.13, 2.17, 0.056, slate);
       for (const y of [0.78, 2.51, 2.95])
         box(5.96 * s, y, 0, 0.14, 0.062, 8.1, slate);
-      box(5.87 * s, 0.745, 0, 0.35, 0.065, 8.12, 0xdddfe2);
-      box(5.85 * s, 2.84, 0, 0.15, 0.32, 8.07, 0xb0b5b6);
+      box(5.87 * s, 0.745, 0, 0.35, 0.065, 8.12, 0xe1ded6);
+      box(5.85 * s, 2.84, 0, 0.15, 0.32, 8.07, 0xbab9b3);
       for (let j = 0; j < 5; j++)
-        box(5.81 * s, 2.62 - j * 0.065, 0, 0.1, 0.018, 8.04, 0xc0c6ca);
+        box(5.81 * s, 2.62 - j * 0.065, 0, 0.1, 0.018, 8.04, 0xd4d2ca);
     }
   }
   const wall = texture(2048, 576, (g, w, h) => {
-    g.fillStyle = accent;
+    g.fillStyle = paint;
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 12; i++) {
-      const x = ((i + 0.5) * w) / 12;
-      pool(g, x, 30, 140, 370, i % 2 ? "#ffffff19" : "#ffffff09");
-      g.fillStyle = "#13243655";
-      g.fillRect((i * w) / 12, 0, 2, h);
+    // The sign panel is unlit for legibility. Bake ceiling pools and
+    // contact shade along the floor and corners into its paint.
+    const shade = g.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, "#231e1845");
+    shade.addColorStop(0.12, "#231e1800");
+    shade.addColorStop(0.77, "#231e1810");
+    shade.addColorStop(1, "#231e1870");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    for (const x of [0, w]) pool(g, x, h / 2, 285, h, "#211d1950");
+    for (const x of [w / 6, w / 2, (5 * w) / 6])
+      pool(g, x, 45, 330, 375, "#fffef286");
+    if (plantRoom) {
+      for (let i = 1; i < 12; i++) {
+        const x = (i * w) / 12;
+        g.fillStyle = "#26251e35";
+        g.fillRect(x, 0, 2, h);
+        g.fillStyle = "#ffffff60";
+        g.fillRect(x + 2, 0, 2, h);
+      }
     }
-    pool(g, w / 2, 125, 560, 385, "#a2def328");
     const heading = page === "lobby" ? "PrempehTech" : rooms[page];
     g.textAlign = "center";
-    g.fillStyle = "#effbff";
-    g.shadowColor = "#05101b";
-    g.shadowBlur = 8;
+    g.fillStyle = page === "lobby" ? "#183e55" : "#252625";
+    g.shadowColor = "#1f191559";
+    g.shadowBlur = 4;
     g.shadowOffsetY = 4;
     g.font = "600 67px system-ui";
     g.fillText(heading, w / 2, 148, 741);
     g.shadowBlur = 0;
     g.shadowOffsetY = 0;
-    g.fillStyle = trim;
+    g.fillStyle = accent;
     g.font = "600 22px system-ui";
     g.fillText(subtitle, w / 2, 196);
     g.fillRect(w / 2 - 54, 222, 108, 4);
@@ -315,8 +329,8 @@ function roomInterior({ T, world, resources, box, blocks }) {
         box(x, y, -4.79, 0.082, 0.057, 0.095, slate);
     }
     for (const x of [-3.9, 3.9]) {
-      box(x, 1.49, -4.76, 1.52, 1.48, 0.31, 0x9daab5);
-      box(x, 1.49, -4.58, 1.42, 1.4, 0.06, 0xd0d4d6);
+      box(x, 1.49, -4.76, 1.52, 1.48, 0.31, 0x989b99);
+      box(x, 1.49, -4.58, 1.42, 1.4, 0.06, 0xd0d1ce);
       for (let i = 0; i < 14; i++)
         box(x - 0.42 + i * 0.065, 1.18, -4.54, 0.035, 0.25, 0.018, slate);
       box(x + 0.58, 1.59, -4.53, 0.055, 0.23, 0.07, dark);
@@ -393,7 +407,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
       box(x, 1.01, -4.56, 3.32, 0.07, 0.83, 0xdbc197);
       for (let n = 0; n < 5; n++) {
         const dx = x - 1.26 + n * 0.63;
-        box(dx, 0.53, -4.16, 0.62, 0.86, 0.04, tech ? 0x354458 : 0xaeb9b9);
+        box(dx, 0.53, -4.16, 0.62, 0.86, 0.04, tech ? 0x494b48 : 0xcfcbc1);
         box(dx, 0.86, -4.12, 0.25, 0.017, 0.04, silver);
         if (n < 2 && page !== "lobby")
           for (let j = 0; j < 6; j++) {
@@ -404,7 +418,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
               0.079,
               0.43,
               0.32,
-              [0x234555, 0xbfc4c7, 0x1c5e6b][(j + n) % 3],
+              [0x4b504a, 0xd5cfc2, 0x8a5a3d][(j + n) % 3],
             );
             box(
               dx - 0.24 + j * 0.085,
@@ -420,9 +434,9 @@ function roomInterior({ T, world, resources, box, blocks }) {
       if (tech || page === "sales") {
         box(x, 1.99, -4.72, 2.9, 1.55, 0.09, dark);
         const data = texture(960, 512, (g, w, h) => {
-          g.fillStyle = "#081729";
+          g.fillStyle = "#151716";
           g.fillRect(0, 0, w, h);
-          g.fillStyle = trim;
+          g.fillStyle = "#f1efe7";
           g.font = "bold 36px system-ui";
           g.fillText(
             s < 0 ? "NETWORK  /  INTERFACES" : "SYSTEMS  /  POWER",
@@ -433,7 +447,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
           nodes.forEach((id, i) => {
             const live = s < 0 ? state.devices[id].power : powerById[id];
             const y = 145 + i * 119;
-            g.fillStyle = "#112941";
+            g.fillStyle = "#292c2a";
             g.fillRect(36, y - 44, 888, 92);
             g.fillStyle = live ? "#51dabc" : "#ffb669";
             g.fillRect(52, y - 25, 8, 54);
@@ -443,7 +457,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
             for (let j = 0; j < 24; j++) {
               g.fillStyle = (s < 0 ? leadAt(id + "/" + (j + 1)) : live)
                 ? "#54dbba"
-                : "#34506c";
+                : "#525652";
               g.fillRect(
                 281 + (j % 12) * 29,
                 y - 23 + Math.floor(j / 12) * 27,
@@ -478,7 +492,7 @@ function roomInterior({ T, world, resources, box, blocks }) {
       }
     }
     if (page === "lobby") {
-      box(0, 0.56, -3.89, 4.38, 1.1, 0.61, 0x36464f);
+      box(0, 0.56, -3.89, 4.38, 1.1, 0.61, 0x413c35);
       for (let i = 0; i < 44; i++)
         box(-2.13 + i * 0.099, 0.54, -3.565, 0.075, 1, 0.08, 0xdbc197);
       box(0, 1.13, -3.87, 4.55, 0.09, 0.78, 0xe2ded7);
