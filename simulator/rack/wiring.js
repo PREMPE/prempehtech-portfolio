@@ -93,7 +93,8 @@ function roomOutlets(view) {
       else
         row.append(
           btn(
-            (run.connected ? "Unplug " : "Connect ") + (server ? "NIC" : "PC"),
+            (run.connected ? "Unplug " : "Connect ") +
+              (server ? "NIC" : printerIds.includes(id) ? "printer" : "PC"),
             "desk",
             host,
           ),

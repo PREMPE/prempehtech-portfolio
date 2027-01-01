@@ -38,11 +38,12 @@ try {
 } catch {}
 if (freeBuild) {
   restorePlant(restored);
-  endpoints.push(...radios, ...additionalIds);
+  endpoints.push(...radios, ...additionalIds, ...printerIds);
   initCabinet(restored);
   setupBuild();
   initEdge(restored);
   initCampus(restored);
+  restorePrinters(restored?.printers);
 }
 function save() {
   try {
@@ -58,6 +59,7 @@ function save() {
         edge,
         plant,
         campus,
+        printers,
       }),
     );
   } catch {
@@ -103,6 +105,8 @@ function goals() {
   );
 }
 function render() {
+  stopWalk();
+  if (walkPose?.room !== page || moving) walkPose = null;
   const view = $("#view"),
     scroll = $(".scroll");
   const pos = [scroll?.scrollLeft || 0, scroll?.scrollTop || 0];
@@ -144,6 +148,7 @@ function render() {
     photo.alt = rooms[page];
     scene.append(photo);
     view.append(scene);
+    if (freeBuild) walkControls(view, scene);
     function spot(label, x, y, action, value) {
       const b = btn(label, action, value, "spot");
       b.style.left = x + "%";
@@ -152,7 +157,12 @@ function render() {
     }
     for (const [id, x, y] of building[page].machines)
       if (!freeBuild || !serverIds.includes(id))
-        spot(id, ...(campus.positions[id] || [x, y]), "computer", id);
+        spot(
+          id,
+          ...(campus.positions[id] || [x, y]),
+          printerIds.includes(id) ? "print-panel" : "computer",
+          id,
+        );
     if (page === "office") {
       if (stage === "new") spot("Accept ticket", 50, 80, "accept");
       else
@@ -205,6 +215,7 @@ function render() {
       if (page === "noc") edgePanel(view, true);
       if (page === "noc") topology(view);
       siteRoom(view, scene);
+      printRoom(view);
       accessPoint(view);
       roomOutlets(view);
     } else view.append(p);
@@ -421,6 +432,10 @@ function dispatchAction(action, value) {
   if (action === "submit") return;
   message("");
   try {
+    if (freeBuild && action.startsWith("print-")) {
+      printerAction(action, value);
+      return;
+    }
     if (freeBuild && action.startsWith("site-")) {
       siteAction(action, value);
       render();

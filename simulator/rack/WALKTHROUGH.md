@@ -188,3 +188,18 @@ Each ticket has its own saved physical layout. **Restart** resets the current la
 - **HR** — Follow the trace from the desk to the patch panel and restore the disconnected lead.
 
 Use **Floor plan** and **Return to my build** to resume your own wiring.
+
+## Walk inside a room
+
+In free build, choose a room on the map and select **Explore in 3D**. WebGL is required for this optional view. It loads a local copy of Three.js r160 under the MIT license in `vendor/three-LICENSE.txt`. Each room uses a simplified training layout. Use the floor plan or room selector to change rooms.
+
+- Walk with WASD or the on-screen buttons. Drag to look around. Arrow keys also move and turn.
+- Select a monitor to open the computer, or select a rack to reach its detailed controls.
+- Select **Run Cat6** to install a run. Before connecting the lead, choose **Route lead** and select a floor point. The lab blocks service above its simulated 10 m desk lead allowance. Unplug and straighten the lead to remove that bend.
+- To move a desk, unplug its lead first. For a printer, also turn off its power. Choose **Move desk** and select clear floor space. Positions and wiring are shared with the photo view. Use **Room photo** to return.
+
+## Physical printers
+
+Choose **Place PRN-01** or **Place PRN-02** under Network printers in any free build room. Turn it on, install the cable run, connect it and patch its jack to a switch. The network and print server still need to be configured. Open the printer panel to check stock, load paper, replace toner or clear a jam. **Check status** updates the counter and pending print progress.
+
+To move a printer between rooms, switch it off, disconnect both ends and remove the run. Store the printer and place it in the destination room. The printer keeps its supplies and panel number.

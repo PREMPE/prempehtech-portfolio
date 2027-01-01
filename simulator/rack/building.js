@@ -77,6 +77,7 @@ function network() {
   if (freeBuild) {
     snapshot.edge = edgeStatus();
     snapshot.hosts = { ...hostIds };
+    snapshot.printers = structuredClone(printers);
     snapshot.wireless = { locations: { ...plant.locations } };
     snapshot.ups = upsReadings();
     snapshot.cables = snapshot.cables.filter((c) =>

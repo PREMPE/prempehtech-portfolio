@@ -100,8 +100,18 @@ function pathInfo(id) {
     Math.ceil((Math.abs(x - 50) + Math.abs(y - 50)) / 7) +
     (outer ? 24 : 0);
   const carrier = room === "branch";
+  const bend = cableBend(runs[hostIds[id]]);
+  const outlet = (coords[0] - 50) / 10 + 0.65,
+    desk = (x - 50) / 10 + 0.65,
+    depth = (y - 50) / 12 - 0.52;
+  const leadLength = bend
+    ? Math.hypot(outlet - bend[0], -4.78 - bend[1]) +
+      Math.hypot(desk - bend[0], depth - bend[1])
+    : Math.hypot(outlet - desk, depth + 4.78);
   let fault = "";
   if (metres > 90) fault = "Permanent link exceeds 90 m";
+  else if (leadLength + 1 > 10)
+    fault = "Desk lead exceeds the 10 m lab allowance";
   else if (upstairs && !campus.riser) fault = "Floor 02 riser disconnected";
   else if (carrier)
     fault = !campus.remote
@@ -122,6 +132,7 @@ function pathInfo(id) {
       " · " +
       metres +
       " m Cat6" +
+      (bend ? " · " + (leadLength + 1).toFixed(1) + " m desk lead" : "") +
       (carrier
         ? " → Ottawa demarc → private fibre → Toronto demarc"
         : upstairs
@@ -227,7 +238,7 @@ function siteAction(action, id) {
 }
 function siteRoom(view, scene) {
   if (runs[hostIds[moving]]?.connected) moving = "";
-  const tools = section(view, "Workstation layout");
+  const tools = section(view, "Equipment layout");
   const machines = building[page].machines.filter(
     ([id]) => !serverIds.includes(id),
   );
@@ -235,9 +246,10 @@ function siteRoom(view, scene) {
     tools,
     moving
       ? "Select a new position in the room photo."
-      : "Unplug the desk lead to reposition a workstation marker. Run lengths are estimates.",
+      : "Unplug the desk lead to reposition an equipment marker. Run lengths are estimates.",
   );
   function place(id, event) {
+    if (printerIds.includes(id) && powerById[id]) return;
     const rect = scene.getBoundingClientRect();
     const x = Math.round((100 * (event.clientX - rect.left)) / rect.width),
       y = Math.round((100 * (event.clientY - rect.top)) / rect.height);
@@ -258,7 +270,9 @@ function siteRoom(view, scene) {
     render();
   }
   for (const [id] of machines) {
-    const locked = !!runs[hostIds[id]]?.connected;
+    const locked =
+      !!runs[hostIds[id]]?.connected ||
+      (printerIds.includes(id) && powerById[id]);
     const move = btn(
       moving === id ? "Cancel move" : "Move " + id,
       "site-move",
@@ -324,4 +338,13 @@ function siteRoom(view, scene) {
       ),
     );
   }
+}
+
+function cableBend(run) {
+  const point = run?.bend;
+  return Array.isArray(point) &&
+    point.length === 2 &&
+    point.every((n) => Number.isFinite(n) && Math.abs(n) <= 6)
+    ? point
+    : null;
 }
