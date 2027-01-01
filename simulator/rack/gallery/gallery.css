@@ -1,0 +1,78 @@
+.intro {
+  margin: clamp(2rem, 5vw, 4rem) auto 2rem;
+}
+.intro h1 {
+  font-size: clamp(2.35rem, 6vw, 4.4rem);
+  margin-bottom: 1rem;
+}
+.intro p {
+  max-width: 70ch;
+  font-size: 1.05rem;
+}
+.actions {
+  gap: 1.25rem;
+}
+figure {
+  margin: 0 0 2.25rem;
+}
+img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+}
+figure > a {
+  display: block;
+}
+img:hover {
+  outline: 2px solid var(--teal);
+}
+figcaption {
+  margin-top: 0.85rem;
+  color: #bad0e2;
+}
+strong,
+h2 {
+  color: white;
+}
+figcaption strong {
+  margin-right: 0.75rem;
+}
+.closeup {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  align-items: center;
+  gap: 2rem;
+  background: var(--card);
+  padding: 1rem;
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+}
+.closeup figcaption {
+  padding-right: 1rem;
+}
+h2 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.stills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.stills img {
+  margin-bottom: 0.6rem;
+}
+@media (max-width: 760px) {
+  .closeup,
+  .stills {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .closeup figcaption {
+    padding: 0;
+  }
+  figcaption strong {
+    display: block;
+  }
+}
