@@ -71,6 +71,7 @@ const hostIds = {
 };
 function network() {
   const snapshot = structuredClone(state);
+  snapshot.workspace = key;
   for (const [id, host] of Object.entries(hostIds))
     snapshot.devices[host].power = powerById[id] !== false;
   snapshot.machines = { ...powerById };

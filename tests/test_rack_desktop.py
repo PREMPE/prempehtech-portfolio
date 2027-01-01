@@ -447,4 +447,23 @@ class RackDesktopTests(unittest.TestCase):
         expect(p.locator('#tasks')).to_contain_text('1 servers running')
         expect(p.locator('#tasks')).to_contain_text('1 / 2 powered on')
 
+    def test_console_records_outage_before_leaving(self):
+        p = self.page
+        p.goto(p.url + '?build&ticket=carrier')
+        for name in ['Server room', 'Rack', 'Console']:
+            p.get_by_role('button', name=name, exact=True).first.click()
+        command = p.get_by_label('Switch command')
+        def logged():
+            return p.evaluate("""() => {
+                const sys = JSON.parse(localStorage['prempeh.enterprise.systems.v1']);
+                const viewer = window.PrempehEvents;
+                return viewer.read(sys, 'HR-01', viewer.SYSTEM, {admin:true}).map(e=>e.id).filter(id=>id===27||id===32);
+            }""")
+        before = logged()
+        for text in ['enable', 'configure terminal', 'interface gi0/1', 'shutdown', 'no shutdown']:
+            command.fill(text)
+            command.press('Enter')
+        self.assertEqual(logged()[:2], [32, 27])
+        self.assertEqual(logged()[2:], before)
+
 if __name__ == '__main__': unittest.main()

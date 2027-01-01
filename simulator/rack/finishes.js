@@ -66,8 +66,8 @@ function roomFinish(T, resources, world) {
       map = surface("interior_tiles", 4, 4);
       color = 0xb5c3d1;
     } else if ([0xc3cdd3, 0xd4dce0, 0xd2dce2, 0x24475e].includes(color)) {
-      map = surface("white_plaster_02", 3, 2);
-      if (color !== 0x24475e) color = 0xffffff;
+      map = surface("white_plaster_02", 6, 3);
+      if (color !== 0x24475e) color = 0xe3f4ff;
     }
     return new T.MeshStandardMaterial({
       color,

@@ -16,6 +16,14 @@ test('service, network and printing faults leave events on the machines that wou
 test('power and cabling come from the building', () => {
   let rack = E.createState(); for (const h of ['hr-03', 'dc-01']) rack.devices[h] = {name: h, model: 'host'}; rack = E.mount(rack, 'sw-01', 1); const hosts = {'HR-03': 'hr-03', 'DC-01': 'dc-01'}, out = {...E.connect(rack, 'dc-01/1', 'sw-01/1'), hosts}, plugged = {...E.connect(out, 'hr-03/1', 'sw-01/2'), hosts};
   let s = V.observe(S.create(dir), dir, plugged, T0); s = V.observe(s, dir, out, T0 + 1); assert.deepEqual(ids(s, 'HR-03'), [27, 10001]); s = V.observe(s, dir, plugged, T0 + 2); assert.deepEqual(ids(s, 'HR-03', T0 + 1), [32, 10000]);
+  const lab = {...plugged, workspace: 'build'};
+  const initial = begin(lab);
+  const ticket = V.observe(initial, dir, {...out, workspace: 'repair'}, T0 + 1);
+  const returned = V.observe(ticket, dir, lab, T0 + 2);
+  assert.deepEqual(returned.events.logs, initial.events.logs);
+  assert.equal(V.observe(returned, dir, lab, T0 + 3), returned);
+  const disconnected = V.observe(returned, dir, {...out, workspace: 'build'}, T0 + 4);
+  assert.deepEqual(ids(disconnected, 'HR-03'), [27, 10001]);
   const off = {...plugged, machines: {'HR-03': false}}; s = V.observe(s, dir, off, T0 + 3); assert.deepEqual(ids(s, 'HR-03', T0 + 2), [], 'a computer without power writes nothing'); s = V.observe(s, dir, plugged, T0 + 4); assert.ok(ids(s, 'HR-03', T0 + 3).includes(6005));
   const lost = V.observe(s, dir, {...plugged, machines: {'DC-01': false}}, T0 + 5); assert.deepEqual(ids(lost, 'HR-03', T0 + 4), [1014, 1129]);
 });

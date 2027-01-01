@@ -399,6 +399,7 @@ function terminal(panel) {
     input.value = "";
     refresh();
     goals();
+    if (freeBuild) PrempehDesktop.observe(network());
     save();
   };
   const guide = document.createElement("details");

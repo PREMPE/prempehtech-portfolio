@@ -77,7 +77,19 @@
   }
   /** Write down everything that changed since the last look. Returns the same state when nothing did. */
   function observe(sys, dir, net, now = Date.now()) {
-    const old = of(sys).seen, seen = {}, list = []; for (const id of machines(sys)) { const x = seen[id] = look(sys, dir, id, net); list.push(...compare(sys, dir, id, old[id] ?? {}, x)); } return !list.length && JSON.stringify(old) === JSON.stringify(seen) ? sys : write(sys, list, seen, now);
+    const prev = of(sys), workspace = net?.workspace ?? null;
+    // Independent wiring layouts share log history, but each needs a fresh baseline on entry.
+    const changed = (prev.workspace ?? null) !== workspace;
+    const baseline = changed && Object.keys(prev.seen).length > 0;
+    const seen = {}, list = [];
+    for (const id of machines(sys)) {
+      const current = seen[id] = look(sys, dir, id, net);
+      if (!baseline) list.push(...compare(sys, dir, id, prev.seen[id] ?? {}, current));
+    }
+    if (!changed && !list.length && JSON.stringify(prev.seen) === JSON.stringify(seen)) return sys;
+    const next = write(sys, list, seen, now);
+    next.events.workspace = workspace;
+    return next;
   }
   /** Record a sign-in attempt. `r` is the answer from PrempehSystems.signIn(). Only the name is kept, never the password. */
   const signedIn = (sys, id, logon, r, now = Date.now()) => r.code === 'must-change' || !sys.machines[id].os.startsWith('Windows') ? sys : write(sys, [r.ok ? [id, 'signIn', r.user.logon] : [id, 'signInFailed', String(logon).trim().slice(0, 60) || '-', REASONS[r.code] ?? 'An error occurred during logon.']], null, now);
