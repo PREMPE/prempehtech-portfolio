@@ -367,7 +367,7 @@ class RackDesktopTests(unittest.TestCase):
         def point(x, y):
             canvas = p.locator('.walk canvas')
             expect(canvas).to_be_visible()
-            p.wait_for_function("document.querySelector('.walk canvas')?.width > 300")
+            expect(canvas).to_have_attribute("data-ready", "true")
             size = canvas.bounding_box()
             canvas.click(position={'x': size['width'] * x, 'y': size['height'] * y})
         click('IT manager')
@@ -392,5 +392,59 @@ class RackDesktopTests(unittest.TestCase):
         p.reload()
         self.assertNotIn('left: 50%', p.locator('.spot[data-value="IT-MGR"]').get_attribute('style'))
         expect(p.locator('.wiring')).to_contain_text('desk lead')
+
+    def test_walk_between_departments(self):
+        p = self.page
+        p.goto(p.url + '?build')
+        if not p.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+            self.skipTest('No WebGL2 renderer')
+        def click(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        click('Server room')
+        click('Explore in 3D')
+        click('Corridor')
+        click('Enter Reception')
+        expect(p.locator('nav select')).to_have_value('lobby')
+        click('Corridor')
+        canvas = p.locator('.walk canvas')
+        canvas.focus()
+        for _ in range(35):
+            p.keyboard.press('w')
+        click('Enter IT workshop')
+        expect(p.locator('nav select')).to_have_value('support')
+        click('Corridor')
+        canvas.focus()
+        for _ in range(14):
+            p.keyboard.press('s')
+        click('Lift to Floor 02')
+        expect(p.locator('nav select')).to_have_value('finance')
+        click('Corridor')
+        canvas.focus()
+        for _ in range(35):
+            p.keyboard.press('w')
+        click('Enter Sales & support')
+        expect(p.locator('nav select')).to_have_value('sales')
+        click('Room photo')
+        expect(p.locator('.scene')).to_be_visible()
+
+    def test_install_from_3d_rack(self):
+        p = self.page
+        p.set_viewport_size({'width': 1280, 'height': 720})
+        p.goto(p.url + '?build')
+        if not p.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+            self.skipTest('No WebGL2 renderer')
+        def click(label):
+            p.get_by_role('button', name=label, exact=True).first.click()
+        click('Server room')
+        click('Explore in 3D')
+        canvas = p.locator('.walk canvas[data-ready]')
+        for x, actions in [(627, ['Install DC-01', 'Connect PSU A', 'Start server']),
+                           (719, ['Install sw-01', 'Connect PDU', 'Power up'])]:
+            for label in actions:
+                canvas.click(position={'x': x, 'y': 218}, timeout=20000)
+                click(label)
+        p.reload()
+        expect(p.locator('#tasks')).to_contain_text('1 servers running')
+        expect(p.locator('#tasks')).to_contain_text('1 / 2 powered on')
 
 if __name__ == '__main__': unittest.main()

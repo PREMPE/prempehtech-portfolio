@@ -258,6 +258,7 @@ function render() {
     } else terminal(panel);
   }
   goals();
+  if (freeBuild) PrempehDesktop.observe(network());
   save();
 }
 function rack(panel) {
