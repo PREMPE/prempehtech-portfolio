@@ -8,12 +8,17 @@
   const SVG = 'http://www.w3.org/2000/svg';
 
   /* ---------- saved state ---------- */
-  let dir = null, sys = null; const watchers = new Set();
+  let dir = null, sys = null, reading = null, last = []; const watchers = new Set();
   function load(key, valid, create) { try { const saved = JSON.parse(localStorage.getItem(key)); if (key === SYSTEMS && saved?.machines) S.upgrade(saved); // Older saves know fewer machines.
   if (saved && valid(saved)) return key === KEY ? D.expand(saved) : saved; } catch { /* start fresh */ } return create(); }
+  /** Let the event logs notice what changed in the lab or in the building. Skipped while everything is as it was. */
+  function notice(next, people) {
+    const E = window.PrempehEvents; if (!E || !reading) return next; const snapshot = reading(), key = JSON.stringify(snapshot); if (last[0] === next && last[1] === people && last[2] === key) return next;
+    const out = E.observe(next, people, snapshot); last = [out, people, key]; return out;
+  }
   /** `quiet` saves without redrawing every window. It is for changes that come from time passing. */
   function commit(nextSys, nextDir = dir, quiet = false) {
-    const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
+    nextSys = notice(nextSys, nextDir); const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
     try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (!quiet && (moved || changed)) watchers.forEach(f => f());
   }
   function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(S.create(d), d); }
@@ -53,7 +58,7 @@
 
   function open({root, device, network, power = device.power, tasks: jobs = [], onClose = () => {}}) {
     const net = () => { try { return network?.() ?? null; } catch { return null; } };
-    { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => S.create(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
+    reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => S.create(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
     { const now = net(); commit(Object.keys(sys.machines).reduce((all, id) => S.boot(all, id, now), sys)); } // Every machine that is on asks for an address, not only this one.
     const server = device.role !== 'workstation', dc = device.role === 'domain-controller', host = h('div', {class: 'prempeh-desktop'}), shadow = host.attachShadow({mode: 'open'});
     host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:min(360px,70dvh)';
@@ -61,7 +66,7 @@
     link.onload = link.onerror = () => { screen.style.visibility = ''; screen.querySelector('[data-focus]')?.focus(); };
     shadow.append(link, screen); root.replaceChildren(host);
     let account = null, token = null, windows = [], depth = 10, menu = null, alive = true, onChange = () => {};
-    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); if (window.PrempehPrinting) commit(window.PrempehPrinting.advance(sys, net()), dir, true); windows.forEach(w => w.live?.()); }, 1000);
+    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); reading = net; commit(window.PrempehPrinting?.advance(sys, net()) ?? sys, dir, true); windows.forEach(w => w.live?.()); }, 1000);
     const small = () => screen.clientWidth < 640;
     function stop() { if (!alive) return; alive = false; clearInterval(timer); watchers.delete(changed); }
     function changed() { if (alive) onChange(); }
@@ -79,7 +84,7 @@
     function signIn(note = '', logon = dc ? D.TRAINING.admin.logon : '') {
       const outside = !sys.machines[device.id].joined, hint = outside ? S.LOCAL : server || ['ADMIN', 'IT-MGR', 'NOC-01', 'NOC-02'].includes(device.id) ? D.TRAINING.admin : D.TRAINING.staff, name = h('input', {id: 'logon', value: logon, placeholder: 'User name', 'aria-label': 'User name', autocomplete: 'off', autocapitalize: 'off', spellcheck: false}), pass = h('input', {id: 'pass', type: 'password', placeholder: 'Password', 'aria-label': 'Password', autocomplete: 'off'}), msg = h('p', {class: 'msg', role: 'alert'}, note);
       const form = h('form', {class: 'signin', onsubmit: e => {
-        e.preventDefault(); const r = S.signIn(sys, dir, device.id, name.value, pass.value, dc ? 'domain-controller' : device.role, net()); commit(r.sys, r.dir);
+        e.preventDefault(); const r = S.signIn(sys, dir, device.id, name.value, pass.value, dc ? 'domain-controller' : device.role, net()); commit(window.PrempehEvents?.signedIn(r.sys, device.id, name.value, r) ?? r.sys, r.dir);
         if (r.code === 'must-change') return changePassword(r.user, pass.value); if (!r.ok) { msg.textContent = r.message; pass.value = ''; pass.focus(); return; } token = r.token; welcome(r.user);
       }}, h('div', {class: 'avatar'}, icon('person', 74)), name, h('div', {class: 'pass'}, pass, h('button', {'aria-label': 'Sign in'}, '→')), msg, h('small', {}, `Sign in to: ${outside ? `this computer (${device.id})` : D.DOMAIN.netbios}`), h('small', {class: 'hint'}, `Training account: ${hint.logon} / ${hint.password}.${outside || dc ? '' : ` This computer only: .\\${S.LOCAL.logon} / ${S.LOCAL.password}.`} Never type a real password.`));
       screen.replaceChildren(h('div', {class: 'lock blur'}, form, h('button', {class: 'leave', onclick: leave}, 'Step away'))); (name.value ? pass : name).focus();
@@ -87,7 +92,7 @@
     function changePassword(user, old) {
       const f = (id, label) => h('input', {id, type: 'password', placeholder: label, 'aria-label': label, autocomplete: 'off'}), a = f('new1', 'New password'), b = f('new2', 'Confirm password'), msg = h('p', {class: 'msg', role: 'alert'}, 'The user’s password must be changed before signing in.');
       screen.replaceChildren(h('div', {class: 'lock blur'}, h('form', {class: 'signin', onsubmit: e => {
-        e.preventDefault(); try { if (a.value !== b.value) throw Error('The passwords you typed do not match. Try again.'); if (a.value === old) throw Error('The new password must be different from the old one.'); if (!S.domainUp(sys, device.id, net())) throw Error('The domain isn’t available, so the password can’t be changed now.'); const r = S.enter(sys, D.setPassword(dir, user.id, a.value), device.id, user.id); commit(r.sys, r.dir); token = r.token; welcome(r.user); } catch (err) { msg.textContent = err.message; }
+        e.preventDefault(); try { if (a.value !== b.value) throw Error('The passwords you typed do not match. Try again.'); if (a.value === old) throw Error('The new password must be different from the old one.'); if (!S.domainUp(sys, device.id, net())) throw Error('The domain isn’t available, so the password can’t be changed now.'); const r = S.enter(sys, D.setPassword(dir, user.id, a.value), device.id, user.id); commit(window.PrempehEvents?.signedIn(r.sys, device.id, user.logon, {ok: true, user}) ?? r.sys, r.dir); token = r.token; welcome(r.user); } catch (err) { msg.textContent = err.message; }
       }}, h('div', {class: 'avatar'}, icon('person', 74)), h('h2', {}, user.name), a, b, msg, h('div', {class: 'row'}, h('button', {}, 'OK'), h('button', {type: 'button', onclick: () => signIn('', user.logon)}, 'Cancel')), h('small', {class: 'hint'}, 'Make one up. Never type a real password.')))); a.focus();
     }
     function welcome(user) { screen.replaceChildren(h('div', {class: 'lock blur'}, h('div', {class: 'signin'}, h('div', {class: 'avatar'}, icon('person', 74)), h('h2', {}, user.name), h('div', {class: 'spin'}), h('p', {}, 'Welcome')))); setTimeout(() => { if (alive && host.isConnected) desktop(user); }, 900); }
@@ -152,7 +157,7 @@
     /* ---------- Server Manager ---------- */
     function serverManager() {
       let page = 'dash', shown = '', w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
-      const go = id => { page = id; draw(); }, soon = ['Event Viewer', 'Windows PowerShell'];
+      const go = id => { page = id; draw(); }, soon = ['Windows PowerShell'];
       const tools = () => [...Object.entries(APPS).filter(([id, a]) => a.on && id !== 'manager').map(([id, a]) => [a.title, () => launch(id)]), null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
       const roles = dc ? ['adds', 'dns', 'files', 'local', 'all'] : ['files', 'local', 'all'];
       const table = (cols, rows) => h('div', {class: 'gridwrap'}, h('table', {class: 'grid'}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))), ip = S.address(sys, device.id, net())?.ip ?? 'Not connected', running = name => name ? sys.machines[device.id].services[name] : Object.values(sys.machines[device.id].services).every(Boolean), SERVICE = {adds: 'Active Directory', dns: 'DNS'};
@@ -297,9 +302,16 @@
     const current = sys ?? load(SYSTEMS, S.valid, () => S.create());
     return S.zoneOnline(current, zone, snapshot);
   }
+  /** Load the saved lab when no screen has done it yet, and give machines that were just plugged in an address. */
+  function wake(snapshot) {
+    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => S.create(dir)); } if (!snapshot) return;
+    reading = () => snapshot; commit(Object.keys(sys.machines).reduce((all, id) => { if (!S.address(all, id, snapshot)?.auto) return all; const r = S.renew(all, id, snapshot); return r.ok ? r.sys : all; }, sys), dir, true);
+  }
+  /** The building may call this after a change to power or cabling, so the event logs carry the time it happened. */
+  const observe = snapshot => wake(snapshot);
   /** What a printer's own panel shows: {pages, state, message, waiting}. Also lets waiting documents print while no screen is open. */
   function printer(id, snapshot = null) {
-    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => S.create(dir)); } commit(window.PrempehPrinting.advance(sys, snapshot), dir, true); return window.PrempehPrinting.panel(sys, snapshot, id);
+    wake(snapshot); commit(window.PrempehPrinting.advance(sys, snapshot), dir, true); return window.PrempehPrinting.panel(sys, snapshot, id);
   }
-  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer});
+  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer, observe});
 })();

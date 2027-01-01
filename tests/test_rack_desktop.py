@@ -3,7 +3,7 @@ import functools, http.server, pathlib, threading, unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'connection', 'printing', 'desktop')
+SCRIPTS = ('directory', 'linux', 'gateway', 'systems', 'winshell', 'apps', 'gateway-apps', 'wireless', 'power', 'facility-apps', 'connection', 'printing', 'events', 'desktop')
 OPEN = '''([id, role, off]) => { document.querySelectorAll('dialog').forEach(d => d.remove()); const d = document.createElement('dialog'), root = document.createElement('section'); d.append(root); document.body.append(d); d.showModal();
   PrempehDesktop.open({root, device: {id, role, room: 'room'}, network: () => ({machines: Object.fromEntries(off.map(m => [m, false]))}), power: !off.includes(id), onClose() { d.close(); }}); }'''
 
@@ -81,6 +81,17 @@ class RackDesktopTests(unittest.TestCase):
         prompt = self.launch('Command Prompt'); line = prompt.get_by_label('Command')
         for command in ['net stop spooler', r'del C:\Windows\System32\spool\PRINTERS\00002.SPL', 'net start spooler']: line.fill(command); line.press('Enter')
         expect(prompt).to_contain_text('started successfully'); prompt.get_by_label('Close', exact=True).click(); expect(bad).to_have_count(0); tool.get_by_role('treeitem', name='History').click(); expect(tool.locator('tbody tr', has_text='Interview schedule')).to_contain_text('Printed')
+
+    def test_event_viewer_filters_and_reads_another_computer(self):
+        p = self.page; self.machine('HR-03'); self.sign_in('mokafor', 'Not-The-Password1'); expect(p.get_by_role('alert')).to_contain_text('incorrect'); p.get_by_label('Password', exact=True).fill('Welcome-Lab1'); p.get_by_label('Sign in').click(); tool = self.launch('Event Viewer'); expect(tool).to_contain_text('No warnings or errors'); tool.get_by_role('treeitem', name='Security').click(); expect(tool).to_contain_text('Access is denied')
+        self.machine('ADMIN'); self.sign_in('Administrator', 'Training-Lab1'); tool = self.launch('Event Viewer');
+        def connect(name):
+            tool.get_by_role('button', name='Connect to Another Computer…').click(); box = p.get_by_role('dialog', name='Select Computer'); box.get_by_label('Computer:').select_option(name); box.get_by_role('button', name='OK').click()
+        connect('HR-03'); tool.get_by_role('treeitem', name='Security').click(); row = tool.locator('tbody tr', has_text='4625'); expect(row).to_have_count(1); row.dblclick(); box = p.get_by_role('dialog', name='Event Properties'); expect(box.locator('pre')).to_contain_text('bad password'); box.get_by_role('button', name='Newer').click(); expect(box.locator('pre')).to_contain_text('successfully logged on'); box.get_by_role('button', name='Close').last.click()
+        connect('DC-01'); tool.get_by_role('treeitem', name='System', exact=True).click(); tool.get_by_role('button', name='Filter Current Log…').click(); form = p.get_by_role('dialog', name='Filter Current Log'); form.get_by_label('Event IDs:').fill('7036x'); form.get_by_role('button', name='OK').click(); p.get_by_role('dialog', name='Filter Current Log').last.get_by_role('button', name='OK').click()
+        form.get_by_label('Event IDs:').fill('7036'); form.get_by_label('Keywords:').fill('DHCP'); form.get_by_role('button', name='OK').click(); expect(tool.locator('tbody tr')).to_have_count(1); expect(tool).to_contain_text('filtered, showing 1 of')
+        prompt = self.launch('Command Prompt'); line = prompt.get_by_label('Command'); line.fill('wevtutil qe System /c:1 /rd:true'); line.press('Enter'); expect(prompt).to_contain_text('Event ID:'); prompt.get_by_label('Close', exact=True).click()
+        self.load(); self.edit("sys = S.setService(sys, 'DC-01', 'DHCP', false)"); self.machine('DC-01', 'domain-controller'); self.sign_in('Administrator', 'Training-Lab1'); p.get_by_role('button', name='Tools').click(); p.get_by_role('menuitem', name='Event Viewer').click(); tool = p.get_by_role('dialog', name='Event Viewer'); tool.get_by_role('treeitem', name='System', exact=True).click(); tool.locator('tbody tr', has_text='7036').first.dblclick(); expect(p.get_by_role('dialog', name='Event Properties')).to_contain_text('The DHCP service entered the stopped state')
 
     def test_server_power_and_removal(self):
         p = self.page

@@ -25,7 +25,7 @@
       draw(true); w = windowed({app, title, icon: ic, width, height, refresh: () => draw(true), live: live ? () => draw() : null, body: h('div', {class: 'mmc'}, h('div', {class: 'menubar'}, menuButton('File', () => [['Exit', () => w.close()]]), menuButton('Action', items), menuButton('View', () => [['Refresh', () => draw(true)]]), menuButton('Help', () => [['About this tool', () => alertBox('Help', help, 'info', w)]])), bar, h('div', {class: 'split narrow'}, tree, main), status)}); return w;
     }
     const top = () => kit.top(), admin = run => () => kit.token().admin ? run() : alertBox('User Account Control', 'This tool needs an administrator. Sign out, then sign in as Administrator.', 'error');
-    const more = {...kit, management, ask, select, time, top, admin, nameOf}, connection = window.PrempehConnectionApps?.(more), printing = window.PrempehPrintApps?.(more);
+    const more = {...kit, management, ask, select, time, top, admin, nameOf}, connection = window.PrempehConnectionApps?.(more), printing = window.PrempehPrintApps?.(more), events = window.PrempehEventApps?.(more);
 
     /* ---------- services ---------- */
     function services() {
@@ -188,7 +188,7 @@
       files: {title: 'File Explorer', icon: 'container', run: explorer, on: true}, browser: {title: 'Web browser', icon: 'domain', run: browser, on: !kit.server}, adapter: {title: 'Network Connections', icon: 'computer', run: adapter, on: true}, cmd: {title: 'Command Prompt', icon: 'cmd', run: () => shell(), on: true},
       services: {title: 'Services', icon: 'gear', run: admin(services), on: true}, dns: {title: 'DNS', icon: 'domain', run: admin(dns), on: id === 'DC-01'}, dhcp: {title: 'DHCP', icon: 'server', run: admin(dhcp), on: id === 'DC-01'}, policy: {title: 'Group Policy Management', icon: 'props', run: admin(policy), on: id === 'DC-01'}, disks: {title: 'Disk Management', icon: 'server', run: admin(disks), on: id === 'FS-01'},
       hyperv: {title: 'Hyper-V Manager', icon: 'computer', run: admin(hyperv), on: manage.includes(id)}, backup: {title: 'Backup', icon: 'server', run: admin(backup), on: manage.includes(id)}, cloud: {title: 'Cloud portal', icon: 'cloud', run: admin(cloud), on: ['ADMIN', 'IT-MGR', 'NOC-02'].includes(id)}, monitoring: {title: 'Monitoring', icon: 'monitor', run: monitoring, on: ['NOC-01', 'NOC-02', 'ADMIN', 'IT-MGR'].includes(id)},
-      ...connection, ...printing?.apps,
+      ...connection, ...printing?.apps, ...events,
       ...window.PrempehGatewayApps?.(more),
       ...window.PrempehFacilityApps?.(more)
     };

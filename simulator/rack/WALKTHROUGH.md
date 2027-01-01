@@ -5,7 +5,7 @@ State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.s
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -119,9 +119,34 @@ printers: {'PRN-01': {room: 'hr', jam: false, paper: {sheets: 250, at: 0}, toner
 
 Limits: people connect through FS-01, not straight to a printer's address. There are no printer pools, paper sizes or print previews, and only practice faults make a damaged document.
 
+## Event logs
+
+`events.js` adds **Event Viewer** on every Windows machine, and `wevtutil` in Command Prompt. It needs only its script tag, after `printing.js` and before `apps.js`. Nothing new is needed in `network()`.
+
+The lab compares each machine with how it looked a moment ago and logs what changed. Practice faults, a change made in a tool, a command, a pulled lead and a power cut all leave events the same way. A machine without power logs nothing until it starts again.
+
+| Log | Events |
+| --- | --- |
+| System | 6005 start, 7036 service started or stopped, 27 and 32 link, 1001 no DHCP answer, 1014 DNS timeout, 1129 and 1500 domain, 104 log cleared |
+| Security (administrators only) | 4624 and 4625 sign-ins, 4740 and 4767 lockout, 1102 log cleared |
+| NetworkProfile | 10000 and 10001 connected and disconnected |
+| DNS Server, on DC-01 | 2 and 3 started and stopped |
+| PrintService, on FS-01 | 300, 301, 303, 304, 306 queues, 307 printed, 310 deleted, 316 driver, 372 failed, and the lab's own event 1 when documents wait on a printer that does not answer |
+
+**Administrative Events** gathers the critical, error and warning events. Filters combine time, level, source, event IDs and keywords. Event IDs accept lists, ranges and exclusions, such as `1000-1999, -1014`.
+
+1. **Follow a fault.** Stop DNS on DC-01. On HR-03, open Event Viewer and read events 1014 and 1129. On ADMIN, choose Connect to Another Computer, pick DC-01 and find event 7036 from the same minute.
+2. **A quiet cause.** Stop the Print Spooler on FS-01. Administrative Events stays empty, because a service stopped by hand is only Information. Filter System by 7036.
+3. **Changed settings.** Change the port or the permissions of HR-Laser and look for event 306 on FS-01.
+4. **Command line.** On FS-01, run `wevtutil qe System /c:5 /rd:true`, then `wevtutil qe System /q:"*[System[(EventID=7036)]]"`.
+
+Changes to power and cabling are noticed the next time a screen opens. To log them when they happen, the building may call `PrempehDesktop.observe(network())` after each change. It is quick when nothing changed.
+
+Limits: each log keeps its newest 50 events. Guided practice and free build share the logs but not the wiring, so switching between them logs links going down or up. Wrong DNS records, firewall rules, disks and Linux faults leave no Windows event here. Use the firewall's traffic log, Disk Management and the logs on LNX-01.
+
 ## Known gaps
 
-- PowerShell, Event Viewer, roles and features, and Group Policy beyond the password and lockout rules are not included.
+- PowerShell, roles and features, and Group Policy beyond the password and lockout rules are not included.
 - One domain controller, one file server and one site. No replication or failover.
 - DHCP leases do not expire by themselves, and DNS answers stay cached until `ipconfig /flushdns`.
 - VLANs 1 and 10 lead to the staff network and VLAN 20 to the guest network. A PC in any other VLAN has a link but gets no address.

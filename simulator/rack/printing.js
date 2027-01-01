@@ -45,7 +45,7 @@
     const d = device(sys, net, p.device, counts[p.device] ?? 0); return {ok: d.ok, code: d.code, message: d.message, device: p.device};
   }
   const head = (p, queue) => p.jobs.find(j => j.queue === queue && !j.held), waiting = (p, queue) => p.jobs.filter(j => j.queue === queue);
-  const record = (p, j, q, result, ok, time) => { p.log.unshift({time, doc: j.doc, name: j.name, owner: j.owner, printer: q?.name ?? '', pages: j.done, result, ok}); p.log.length = Math.min(p.log.length, MAX_LOG); };
+  const record = (p, j, q, result, ok, time) => { p.finished = (p.finished ?? 0) + 1; p.log.unshift({n: p.finished, job: j.id, from: j.from, port: q?.port ?? '', time, doc: j.doc, name: j.name, owner: j.owner, printer: q?.name ?? '', pages: j.done, result, ok}); p.log.length = Math.min(p.log.length, MAX_LOG); };
   const garbled = (q, dev) => q.driver !== 'text' && q.driver !== PRINTERS[dev].driver;
   /** Let time pass. Printers that were just connected ask for an address, and each queue prints what it can. Returns the same state when nothing happened. */
   function advance(sys, net, now = Date.now()) {
