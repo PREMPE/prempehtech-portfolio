@@ -47,6 +47,17 @@ class RackDesktopTests(unittest.TestCase):
         p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
         p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
 
+    def test_domain_controller_health(self):
+        p = self.page; self.machine('DC-01', 'domain-controller'); self.sign_in('Administrator', 'Training-Lab1'); manager = p.get_by_role('dialog', name='Server Manager'); manager.get_by_role('button', name='AD DS', exact=True).click()
+        before = p.evaluate("localStorage['prempeh.enterprise.directory.v1'] + JSON.stringify(JSON.parse(localStorage['prempeh.enterprise.systems.v1']).dns)"); manager.get_by_role('button', name='Check domain health').click(); expect(manager.get_by_role('status')).to_contain_text('All passed')
+        self.assertEqual(p.evaluate("localStorage['prempeh.enterprise.directory.v1'] + JSON.stringify(JSON.parse(localStorage['prempeh.enterprise.systems.v1']).dns)"), before)
+        manager.get_by_role('button', name='Show DC-01 in Active Directory').click(); console = p.get_by_role('dialog', name='Active Directory Users and Computers'); expect(console.get_by_role('treeitem', name='Domain Controllers')).to_have_attribute('aria-selected', 'true'); row = console.locator('tbody tr'); expect(row).to_have_count(1); expect(row).to_contain_text('DC-01')
+        console.get_by_label('Properties').click(); sheet = p.get_by_role('dialog', name='DC-01 Properties'); expect(sheet).to_contain_text('dc-01.prempehtech.local'); sheet.get_by_role('button', name='Cancel').click(); console.get_by_label('Close', exact=True).click()
+        services = self.launch('Services'); services.locator('tbody tr', has_text='DNS').click(); services.get_by_role('button', name='Stop', exact=True).click(); services.get_by_label('Close', exact=True).click(); expect(manager.get_by_role('status')).to_contain_text('Something has changed')
+        manager.get_by_role('button', name='DNS', exact=True).click(); manager.get_by_role('button', name='Check again').click(); expect(manager.get_by_role('status')).to_contain_text('1 failed'); expect(manager.locator('tr', has_text='Domain records')).to_contain_text('Not tested')
+        prompt = self.launch('Command Prompt'); prompt.get_by_role('textbox').fill('dcdiag'); prompt.get_by_role('textbox').press('Enter'); expect(prompt).to_contain_text('DC-01 failed test Connectivity')
+        self.assertFalse(p.evaluate('PrempehDesktop.domainHealth(null).ok'))
+
     def test_firewall_rule_blocks_and_is_logged(self):
         p = self.page; self.machine('ADMIN'); self.sign_in('Administrator', 'Training-Lab1'); fw = self.launch('FW-01 Firewall'); expect(fw.locator('tbody tr')).to_have_count(3)
         def browse():
