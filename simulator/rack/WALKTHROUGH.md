@@ -26,7 +26,7 @@ Free build, the repair tickets and training buildings saved before this change k
 
 ## Script order
 
-`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.
+`engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `everyday-apps.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.
 `desktop.js` loads `desktop.css` into its own shadow root. Do not link that file from the page.
 
 ## Opening a machine
@@ -180,6 +180,16 @@ The building may call `PrempehDesktop.domainHealth(network())`. It returns `{ok,
 3. Start DNS. In DNS Manager, point the record for the domain itself at 10.20.10.66. Connectivity passes and Advertising fails. Put 10.20.10.5 back.
 
 Limits: the checks assume DC-01 is already a domain controller, so the building decides when to show them. There is one domain controller, so replication is not tested, and the zone has no service (SRV) records.
+
+## The computer itself
+
+A computer opened on the page fills the window. `desktop.js` marks the page's `dialog` with `at-computer`, and `company.css` styles it. It uses the same pictures and backgrounds as the Enterprise Desktop, from `assets/desktop-icons` and `assets/wallpapers`.
+
+- **Start** lists every program by name, with search and tiles. The magnifying glass on the taskbar opens the same search.
+- The network symbol on the taskbar shows the real state of that machine's cable and address. The clock opens a calendar, and the far right edge shows the desktop.
+- Drag a window to the top or a side to fit it there, or press Alt and an arrow key. Drag a corner to resize it.
+- `everyday-apps.js` adds **Notepad**, **Calculator**, **Task Manager**, **System Information** and **Settings** (backgrounds). It must load before `apps.js`.
+- Notes and backgrounds are kept per person and machine in `prempeh.enterprise.personal.v1`, or `prempeh.training.personal.v1` during training. **Restart** clears the training copy.
 
 ## Known gaps
 
