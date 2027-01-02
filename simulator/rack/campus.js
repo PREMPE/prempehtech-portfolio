@@ -67,6 +67,7 @@ function ticketStatus() {
   const [id, title] = tickets[drill];
   const targets = drill === "riser" ? ["FIN-01", "SALES-01"] : [id];
   const done = targets.every((t) => E.reach(network(), hostIds[t], "sw-01").ok);
+  if (done) TrainingRecord.add(drill);
   $("aside h1").textContent = done ? "Service restored" : "Repair " + id;
   $("aside p").textContent =
     title + " Verify connectivity to SW-01 for " + targets.join(" and ") + ".";
@@ -203,7 +204,7 @@ function campusPlan(view) {
   const box = section(view, "Repair tickets");
   line(
     box,
-    "Each ticket saves its wiring separately. Computer settings are shared. Dashed lines show planned runs. Solid lines show installed runs.",
+    "Each repair has separate wiring and shares computers with Free build. The DC-01 training building has its own machines. Dashed lines show planned runs. Solid lines show installed runs.",
   );
   for (const [k, [id, title]] of Object.entries(tickets)) {
     const a = document.createElement("a");

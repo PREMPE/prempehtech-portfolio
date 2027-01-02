@@ -19,10 +19,11 @@ async function fixture(existing=null, failure=false) {
     querySelectorAll:()=>[],addEventListener(){}
   }};
   context.window={PREMPEHTECH_CLOUD_CONFIG:{enabled:true,url:'https://example.invalid',anonKey:'test'},supabase:{createClient:()=>client},PrempehSecurity:{progress:x=>x||{}},dispatchEvent(){}};
+  vm.runInNewContext(fs.readFileSync('simulator/rack/practice-record.js','utf8'),context);
   vm.runInNewContext(fs.readFileSync('simulator/cloud-save.js','utf8'),context);
   const cloud=context.window.PrempehCloud;
   await cloud.ready;
-  return {cloud,calls:()=>calls};
+  return {cloud,auth:client.auth,practice:context.window.TrainingRecord,calls:()=>calls};
 }
 (async()=>{
   const guest=await fixture();
@@ -32,6 +33,26 @@ async function fixture(existing=null, failure=false) {
   await guest.cloud.ensurePlayer();assert.equal(guest.calls(),1);
   const signed=await fixture({id:'existing-id'});
   await signed.cloud.ensurePlayer();assert.equal(signed.calls(),0);assert.equal(signed.cloud.playerKey(),'existing-id');
+  await assert.rejects(guest.cloud.syncPractice(), /Sign in/);
+  signed.practice.add('domain');
+  assert.equal(signed.practice.add('domain'),false);
+  let saved, remote = {id:'existing-id',user_metadata:{enterprise_practice_v1:'0'.repeat(219)+'1'}};
+  signed.auth.getUser=async()=>({data:{user:remote}});
+  signed.auth.updateUser=async({data})=>{
+    saved=data;
+    return {data:{user:{id:remote.id,user_metadata:data}}};
+  };
+  await signed.cloud.syncPractice();
+  assert.deepEqual(Object.keys(saved),['enterprise_practice_v1']);
+  assert.equal(saved.enterprise_practice_v1,'1'+'0'.repeat(218)+'1');
+  assert.equal(signed.practice.summary().xp,125);
+  assert.equal(signed.practice.has('lab212'),true);
+  remote.id='other';
+  await assert.rejects(signed.cloud.syncPractice(), /sign-in/);
+  remote.id='existing-id';
+  signed.auth.updateUser=async()=>({error:new Error('offline')});
+  await assert.rejects(signed.cloud.syncPractice(), /failed/);
+  assert.equal(signed.practice.summary().xp,125);
   const disabled=await fixture(null,true);
   await assert.rejects(disabled.cloud.ensurePlayer(),e=>e.code==='anonymous_provider_disabled');
   assert.equal(disabled.cloud.playerKey(),'guest');

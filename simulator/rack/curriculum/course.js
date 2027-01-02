@@ -21,7 +21,9 @@
     "AWS",
   ];
   const colors = ["#56d5c2", "#8bbdff", "#c4a0fc", "#69caff", "#f8bf71"];
-  const main = document.querySelector("main");
+  const embedded = !!window.Commission;
+  let main = document.querySelector("main");
+  let desk = null;
   const key = "prempeh.build-order.v1";
   let records = {};
   function read() {
@@ -34,7 +36,9 @@
     }
   }
   function unavailable() {
-    document.querySelector("#storage").textContent =
+    (
+      document.querySelector("#storage") || document.querySelector("#notice")
+    ).textContent =
       "Browser storage unavailable. Export your record before leaving.";
   }
   function save() {
@@ -45,6 +49,8 @@
     }
   }
   read();
+  for (const [n] of roadmap)
+    if (records[n]?.done) TrainingRecord.add("lab" + n);
   const pad = (n) => String(n).padStart(3, "0");
   const labLink = (n) => "#" + roadmap[n - 1][3];
   const completed = (n) => !!records[n]?.done;
@@ -124,6 +130,13 @@
       "p",
       "Build the network, administer identities, investigate incidents and connect cloud services. Follow the published sequence or open a single exercise.",
     );
+    if (!TrainingRecord.has("domain"))
+      link(
+        intro,
+        "Start in 3D   ·   Set up the domain controller →",
+        "../?build&learn",
+        "primary",
+      );
     const next = roadmap.find(([n]) => !completed(n));
     const actions = element(intro, "div", "", "actions");
     if (next)
@@ -144,7 +157,7 @@
       "p",
       "Each exercise uses simulated evidence and its own settings. Your changes stay separate from the 3D free build and live cloud accounts.",
     );
-    link(progress, "Explore the 3D enterprise  ↗", "../?build");
+    link(progress, "Explore the 3D enterprise  ↗", "../?build&learn");
     const tracks = element(main, "div", "", "tracks");
     const cards = books.map((book, i) => {
       const b = button(tracks, "", () => {
@@ -281,7 +294,8 @@
       input.autocomplete = "off";
       input.placeholder = "Enter the training value";
       input.setAttribute("autocapitalize", "off");
-      element(group, "small", hint);
+      if (!embedded || TrainingRecord.mode() === "beginner")
+        element(group, "small", hint);
     }
     input.value = value ?? "";
     return input;
@@ -291,10 +305,14 @@
     const [brief, evidence, fields, result, verification] = steps[n];
     const record = (records[n] ??= {});
     save();
-    document.title = code + " · " + title + " | PrempehTech";
+    if (!embedded) document.title = code + " · " + title + " | PrempehTech";
     main.style.setProperty("--track", colors[books.indexOf(book)]);
     const nav = element(main, "div", "", "balance trail");
-    link(nav, "← All labs", "#catalog");
+    if (embedded) button(nav, "← Back to room", desk.close);
+    else {
+      link(nav, "← All labs", "#catalog");
+      link(nav, "Open in the 3D workplace", "../?build&learn&order=" + code);
+    }
     element(nav, "span", "STEP " + pad(n) + "   /   " + roadmap.length);
     element(
       main,
@@ -320,13 +338,14 @@
       ["network.png", "Roadmap topology"],
       ["inventory.png", "Virtual machines and IP addresses"],
     ]) {
-      const ref = link(plan, title + " ↗", src, "reference");
+      const path = (embedded ? "./curriculum/" : "") + src;
+      const ref = link(plan, title + " ↗", path, "reference");
       ref.target = "_blank";
       ref.rel = "noopener";
       const image = element(ref, "img");
       image.alt = title;
       image.loading = "lazy";
-      image.src = src;
+      image.src = path;
     }
     const details = element(left, "details");
     element(details, "summary", "Reference & lab notes");
@@ -424,7 +443,12 @@
             name + " · " + (record.applied[i] || "Missing value"),
             "bad",
           );
-          if (hint) element(checks, "small", hint);
+          if (hint && (!embedded || TrainingRecord.mode() !== "advanced"))
+            element(checks, "small", hint);
+        }
+        if (embedded && TrainingRecord.mode() !== "beginner") {
+          controls[wrong[0]].focus();
+          return;
         }
         const coaching = element(checks, "details");
         element(coaching, "summary", "Compare with the expected settings");
@@ -449,6 +473,7 @@
           }
           record.check = choice.value;
           record.done = new Date().toISOString();
+          TrainingRecord.add("lab" + n);
           save();
           finish();
         },
@@ -458,7 +483,11 @@
         response.textContent = "✓ Verified. " + verification[4];
         choice.disabled = true;
         close.remove();
-        if (n < roadmap.length)
+        if (embedded) {
+          desk.credit();
+          button(checks, "Return to the workplace", desk.close, "primary");
+          button(checks, "Next work order →", desk.next);
+        } else if (n < roadmap.length)
           link(
             checks,
             "Next   ·   " + roadmap[n][3] + " →",
@@ -491,6 +520,7 @@
       JSON.stringify(record.draft || []) ===
       JSON.stringify(record.applied || []);
     show();
+    if (embedded) return;
     const navBottom = element(main, "div", "", "balance trail");
     if (n > 1) link(navBottom, "← " + roadmap[n - 2][3], labLink(n - 1));
     link(navBottom, "Lab list", "#catalog");
@@ -507,6 +537,18 @@
     else catalog();
     main.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+  }
+  if (embedded) {
+    window.RoomOrders = {
+      rows: roadmap,
+      open(container, row, actions) {
+        main = container;
+        desk = actions;
+        read();
+        workspace(row);
+      },
+    };
+    return;
   }
   window.addEventListener("hashchange", renderCourse);
   renderCourse();

@@ -2,9 +2,11 @@
 const E = window.PrempehRackEngine,
   C = window.PrempehRackCli;
 const $ = (s) => document.querySelector(s);
-const key = freeBuild
-  ? "prempeh.enterprise.build.v1" + (drill ? "." + drill : "")
-  : "prempeh.enterprise.1042.v1";
+const key = Commission.active
+  ? "prempeh.training.build.v1"
+  : freeBuild
+    ? "prempeh.enterprise.build.v1" + (drill ? "." + drill : "")
+    : "prempeh.enterprise.1042.v1";
 const switches = ["sw-01", "sw-02"];
 const hosts = ["staff-a", "staff-b", "guest-a", "guest-b"];
 const rooms = Object.fromEntries(
@@ -43,6 +45,20 @@ if (freeBuild) {
   setupBuild();
   initEdge(restored);
   initCampus(restored);
+  if (Commission.active && !restored) {
+    // The facilities team left a working access switch and two labelled drops.
+    state = E.mount(state, "sw-01", 10);
+    state.devices["sw-01"].plugged = true;
+    state = E.setPower(state, "sw-01", true);
+    for (const [id, port, connected] of [
+      ["DC-01", 1, false],
+      ["ADMIN", 2, true],
+    ]) {
+      const host = hostIds[id];
+      runs[host] = { connected };
+      state = E.connect(state, host + "/1", "sw-01/" + port);
+    }
+  }
   restorePrinters(restored?.printers);
 }
 function save() {
@@ -265,6 +281,7 @@ function render() {
   goals();
   if (freeBuild) PrempehDesktop.observe(network());
   save();
+  updateTraining();
 }
 function rack(panel) {
   const model = E.MODELS["switch-24"];
@@ -423,9 +440,15 @@ document.addEventListener("click", (e) => {
   if (b.id === "reset") {
     if (
       confirm(
-        "Clear this workspace’s wiring and switch settings? Computer data will remain.",
+        Commission.active
+          ? "Restart the training building, including its machines and domain? Earned badges, curriculum records and free builds are kept."
+          : "Clear this workspace’s wiring and switch settings? Computer data will remain.",
       )
     ) {
+      if (Commission.active) {
+        PrempehDesktop.reset();
+        localStorage.removeItem("prempeh.training.assignment");
+      }
       localStorage.removeItem(key);
       location.reload();
     }

@@ -4,7 +4,10 @@
    Accounts live in directory.js and everything else in systems.js, shared by every machine in this browser. */
 (() => {
   'use strict';
-  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = 'prempeh.enterprise.directory.v1', SYSTEMS = 'prempeh.enterprise.systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const training = window.Commission?.active;
+  const prefix = training ? 'prempeh.training.' : 'prempeh.enterprise.';
+  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = prefix + 'directory.v1', SYSTEMS = prefix + 'systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const fresh = d => training ? Commission.prepare(S.create(d)) : S.create(d);
   const SVG = 'http://www.w3.org/2000/svg';
 
   /* ---------- saved state ---------- */
@@ -21,7 +24,7 @@
     nextSys = notice(nextSys, nextDir); const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
     try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (!quiet && (moved || changed)) watchers.forEach(f => f());
   }
-  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(S.create(d), d); }
+  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(fresh(d), d); }
 
   /* ---------- building blocks ---------- */
   function h(tag, props = {}, ...kids) {
@@ -58,8 +61,11 @@
 
   function open({root, device, network, power = device.power, tasks: jobs = [], onClose = () => {}}) {
     const net = () => { try { return network?.() ?? null; } catch { return null; } };
-    reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => S.create(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
+    reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => fresh(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
     { const now = net(); commit(Object.keys(sys.machines).reduce((all, id) => S.boot(all, id, now), sys)); } // Every machine that is on asks for an address, not only this one.
+    if (training && power && device.id === 'DC-01' && sys.deployment.stage !== 'online') {
+      return window.openCommissioning({root, h, net, state: () => sys, directory: () => dir, commit, onClose});
+    }
     const server = device.role !== 'workstation', dc = device.role === 'domain-controller', host = h('div', {class: 'prempeh-desktop'}), shadow = host.attachShadow({mode: 'open'});
     host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:min(360px,70dvh)';
     const link = h('link', {rel: 'stylesheet', href: SHEET}), screen = h('div', {class: 'screen', role: 'application', 'aria-label': `${device.id} screen`}); screen.style.visibility = 'hidden';
@@ -156,11 +162,19 @@
 
     /* ---------- Server Manager ---------- */
     function serverManager() {
-      let page = 'dash', shown = '', w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
+      let page = 'dash', shown = '', checked = null, w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
       const go = id => { page = id; draw(); }, soon = ['Windows PowerShell'];
       const tools = () => [...Object.entries(APPS).filter(([id, a]) => a.on && id !== 'manager').map(([id, a]) => [a.title, () => launch(id)]), null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
       const roles = dc ? ['adds', 'dns', 'files', 'local', 'all'] : ['files', 'local', 'all'];
       const table = (cols, rows) => h('div', {class: 'gridwrap'}, h('table', {class: 'grid'}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))), ip = S.address(sys, device.id, net())?.ip ?? 'Not connected', running = name => name ? sys.machines[device.id].services[name] : Object.values(sys.machines[device.id].services).every(Boolean), SERVICE = {adds: 'Active Directory', dns: 'DNS'};
+      const mark = (state, text) => h('span', {class: `state ${state}`}, text), WORD = {ok: 'Passed', warn: 'Warning', bad: 'Failed', skip: 'Not tested'}, service = name => table(['Service', 'Status'], [[name, running(name) ? mark('ok', 'Running') : mark('bad', 'Stopped')]]);
+      /** The last check stays on screen until the next one, as a report would. Running it changes nothing. */
+      function health(area) {
+        const now = S.domainHealth(sys, dir, net()), rows = checked?.list.filter(x => x.area === area), bad = rows?.filter(x => x.state === 'bad').length, warn = rows?.filter(x => x.state === 'warn').length;
+        return [h('p', {class: 'dim', role: 'status'}, !checked ? 'Not checked yet. The check only reads, and changes nothing.' : `${bad ? `${bad} failed` : warn ? 'No failures, with a warning' : 'All passed'}. Checked at ${checked.time}.${JSON.stringify(now) === JSON.stringify(checked.list) ? '' : ' Something has changed since then. Check again.'}`), ...(rows ? [table(['Check', 'Result', 'Details'], rows.map(x => [x.name, mark(x.state, WORD[x.state]), x.detail]))] : []),
+          h('div', {class: 'actions left'}, h('button', {class: 'check', onclick: () => { checked = {list: S.domainHealth(sys, dir, net()), time: new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit', second: '2-digit'})}; draw(); main.querySelector('.check')?.focus(); }}, checked ? 'Check again' : 'Check domain health'))];
+      }
+      const findSelf = () => { launch('aduc'); windows.find(x => x.app === 'aduc').show(D.list(dir).find(o => o.type === 'computer' && o.name === device.id).id); };
       function draw() {
         crumb.textContent = PAGES[page]; nav.replaceChildren(...Object.entries(PAGES).map(([id, n]) => h('button', {class: id === page ? 'on' : '', 'aria-current': id === page ? 'page' : null, onclick: () => go(id)}, n)));
         const box = (title, ...x) => h('section', {class: 'tile'}, h('h3', {}, title), ...x), step = (n, t, run) => h('li', {}, h('b', {}, n), run ? h('button', {class: 'link', onclick: run}, t) : h('span', {}, t));
@@ -168,8 +182,9 @@
           dash: () => [h('h2', {}, 'Welcome to Server Manager'), h('div', {class: 'quick'}, h('div', {class: 'orange'}, 'Quick start'), h('ol', {}, step(1, 'Configure this local server', () => go('local')), step(2, 'Add roles and features'), step(3, 'Add other servers to manage'), step(4, 'Create a server group'), step(5, 'Connect this server to cloud services'))), h('h2', {}, 'Roles and server groups'), h('p', {class: 'dim'}, `Roles: ${roles.length - 2}  |  Server groups: 1  |  Servers total: 1`), h('div', {class: 'roles'}, roles.map(r => h('button', {class: 'role', onclick: () => go(r)}, h('b', {}, PAGES[r], h('i', {}, '1')), h('span', {class: 'ok'}, 'Manageability'), h('span', {}, 'Events'), h('span', {class: running(SERVICE[r]) ? '' : 'stopped'}, running(SERVICE[r]) ? 'Services' : 'Services: stopped'), h('span', {}, 'Performance'))))],
           local: () => [h('h2', {}, `Properties for ${device.id}`), box('System', table(['Setting', 'Value'], [['Computer name', device.id], ['Domain', D.DOMAIN.dns], ['Windows Defender Firewall', 'Domain: On'], ['Remote management', 'Enabled'], ['Remote Desktop', 'Disabled'], ['Ethernet', `${ip}, IPv6 enabled`], ['Operating system', 'Windows Server (training simulation)']]))],
           all: () => [h('h2', {}, 'Servers'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']])],
-          adds: () => [h('h2', {}, 'Active Directory Domain Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), box('Next step', h('p', {}, 'Manage accounts from Tools, Active Directory Users and Computers.'), h('button', {class: 'link', onclick: () => launch('aduc')}, 'Open Active Directory Users and Computers'))],
-          dns: () => [h('h2', {}, 'DNS'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), h('button', {class: 'link', onclick: () => launch('dns')}, 'Open DNS Manager')],
+          adds: () => [h('h2', {}, 'Active Directory Domain Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), box('Domain', table(['Setting', 'Value'], [['Domain', D.DOMAIN.dns], ['NetBIOS name', D.DOMAIN.netbios], ['Domain controller', D.canonical(dir, D.list(dir).find(o => o.type === 'computer' && o.name === device.id).id)]]), h('button', {class: 'link', onclick: findSelf}, `Show ${device.id} in Active Directory Users and Computers`)), box('Services', service(SERVICE.adds)), box('Health check', ...health('ad')),
+            box('Next step', h('p', {}, 'Manage accounts from Tools, Active Directory Users and Computers.'), h('button', {class: 'link', onclick: () => launch('aduc')}, 'Open Active Directory Users and Computers'))],
+          dns: () => [h('h2', {}, 'DNS'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), box('Zone', table(['Zone', 'Records', 'Forwarding'], [[D.DOMAIN.dns, String(sys.dns.records.length), sys.dns.forwarder ? 'On' : 'Off']]), h('button', {class: 'link', onclick: () => launch('dns')}, 'Open DNS Manager')), box('Services', service(SERVICE.dns)), box('Health check', ...health('dns'))],
           files: () => [h('h2', {}, 'File and Storage Services'), table(['Server name', 'IPv4 address', 'Manageability'], [[device.id, ip, 'Online']]), ...(APPS.disks.on ? [h('button', {class: 'link', onclick: () => launch('files')}, 'Open the shared folders on D:'), h('button', {class: 'link', onclick: () => launch('disks')}, 'Open Disk Management')] : [])]
         }; main.replaceChildren(...content[page]()); if (page !== shown) main.scrollTop = 0; shown = page;
       }
@@ -218,7 +233,7 @@
         const b = (label, ic, run, off) => h('button', {title: label, 'aria-label': label, disabled: Boolean(off), onclick: run}, icon(ic, 18)), up = D.get(dir, at).parent;
         bar.replaceChildren(b('Back', 'back', () => { ahead.push(at); goTo(back.pop(), false); }, !back.length), b('Forward', 'next', () => { back.push(at); goTo(ahead.pop(), false); }, !ahead.length), b('Up one level', 'up', () => goTo(up), !up), h('i'), b('Properties', 'props', () => properties(picked, w), !picked || !['user', 'group', 'computer', 'ou'].includes(D.get(dir, picked).type)), b('Refresh', 'refresh', draw), h('i'), b('Create a new user in this folder', 'user', () => newUser(at, w)), b('Create a new group in this folder', 'group', () => newGroup(at, w)), b('Create a new organizational unit in this folder', 'ou', () => newOu(at, w), D.get(dir, at).type === 'container'), b('Find', 'find', () => findBox(w, id => { goTo(D.get(dir, id).parent); picked = id; draw(); })));
       }
-      draw(); w = windowed({app: 'aduc', title: 'Active Directory Users and Computers', icon: 'aduc', width: 940, height: 540, refresh: draw, body: h('div', {class: 'mmc'}, h('div', {class: 'menubar'}, menuButton('File', () => [['Exit', () => w.close()]]), menuButton('Action', () => actions(target())), menuButton('View', () => [['Refresh', draw]]), menuButton('Help', () => [['How to use this console', () => alertBox('Help', 'Choose a folder on the left. Right-click or press and hold an item for actions, or select it and use the Action menu. Double-click an account for its properties.', 'info', w)]])), bar, h('div', {class: 'split'}, tree, rows), status)});
+      draw(); w = windowed({app: 'aduc', title: 'Active Directory Users and Computers', icon: 'aduc', width: 940, height: 540, refresh: draw, body: h('div', {class: 'mmc'}, h('div', {class: 'menubar'}, menuButton('File', () => [['Exit', () => w.close()]]), menuButton('Action', () => actions(target())), menuButton('View', () => [['Refresh', draw]]), menuButton('Help', () => [['How to use this console', () => alertBox('Help', 'Choose a folder on the left. Right-click or press and hold an item for actions, or select it and use the Action menu. Double-click an account for its properties.', 'info', w)]])), bar, h('div', {class: 'split'}, tree, rows), status)}); w.show = id => { goTo(D.get(dir, id).parent); picked = id; draw(); };
     }
 
     /* ---------- directory dialogs ---------- */
@@ -299,19 +314,31 @@
     return Object.freeze({close: leaveQuietly});
   }
   function zoneOnline(zone, snapshot) {
-    const current = sys ?? load(SYSTEMS, S.valid, () => S.create());
+    const current = sys ?? load(SYSTEMS, S.valid, () => fresh());
     return S.zoneOnline(current, zone, snapshot);
   }
   /** Load the saved lab when no screen has done it yet, and give machines that were just plugged in an address. */
   function wake(snapshot) {
-    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => S.create(dir)); } if (!snapshot) return;
+    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => fresh(dir)); } if (!snapshot) return;
     reading = () => snapshot; commit(Object.keys(sys.machines).reduce((all, id) => { if (!S.address(all, id, snapshot)?.auto) return all; const r = S.renew(all, id, snapshot); return r.ok ? r.sys : all; }, sys), dir, true);
   }
   /** The building may call this after a change to power or cabling, so the event logs carry the time it happened. */
   const observe = snapshot => wake(snapshot);
+  /** The domain controller’s health for the building to read: {ok, checks}. See PrempehSystems.domainHealth. */
+  const domainHealth = snapshot => { wake(snapshot); const checks = S.domainHealth(sys, dir, snapshot); return {ok: !checks.some(c => c.state === 'bad'), checks}; };
   /** What a printer's own panel shows: {pages, state, message, waiting}. Also lets waiting documents print while no screen is open. */
   function printer(id, snapshot = null) {
     wake(snapshot); commit(window.PrempehPrinting.advance(sys, snapshot), dir, true); return window.PrempehPrinting.panel(sys, snapshot, id);
   }
-  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer, observe});
+  function trainingState() {
+    if (!training) return null;
+    wake();
+    return {sys, dir};
+  }
+  function completeAssignment(id) {
+    if (!training || !['domain','identity','client'].includes(id)) return;
+    const mark = id === 'domain' ? 'verified' : id;
+    commit({...sys, deployment: {...sys.deployment, [mark]: true}});
+  }
+  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer, observe, domainHealth, trainingState, completeAssignment});
 })();

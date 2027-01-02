@@ -274,7 +274,9 @@ function buildRackModels({
       brushedFace(fill, 76);
       text(id, 18, 40, 46, "#111210");
       text(
-        building.room.machines.find((m) => m[0] === id)[3].toUpperCase(),
+        Commission.active && id === Commission.host
+          ? "WINDOWS SERVER"
+          : building.room.machines.find((m) => m[0] === id)[3].toUpperCase(),
         290,
         40,
         34,
@@ -282,6 +284,31 @@ function buildRackModels({
       );
     });
     panel(x, y + 0.11, 0.65, 0.97, 0.07, serverPanel, target);
+    // The front status strip mirrors the actual feed and Ethernet link.
+    const host = hostIds[id];
+    box(x + 0.377, y + 0.11, 0.656, 0.139, 0.042, 0.012, black, target);
+    led(x + 0.337, y + 0.11, 0.665, powerById[id], target);
+    led(x + 0.377, y + 0.11, 0.665, E.linkUp(circuits, host + "/1"), target);
+    led(x + 0.417, y + 0.11, 0.665, liveFeeds(id).length === 2, target);
+    // A fitted data lead runs down the rear cable manager to NIC 1.
+    box(x + 0.24, y, -0.342, 0.073, 0.052, 0.032, black, target);
+    if (runs[host]?.connected) {
+      box(x + 0.24, y, -0.373, 0.054, 0.037, 0.052, nickel, target);
+      cable(
+        [
+          [x + 0.24, y, -0.392],
+          [x + 0.24, y, -0.479],
+          [x + 0.38, y - 0.04, -0.524],
+          [x + 0.465, y + 0.09, -0.474],
+          [x + 0.465, 2.11, -0.47],
+          [x + 0.205, 2.47, -0.34],
+          [x + 0.205, 2.81, -0.41],
+        ],
+        0.012,
+        0x235db5,
+        target,
+      );
+    }
     for (let i = 0; i < 8; i++) {
       const a = x - 0.43 + i * 0.12;
       box(a, y - 0.042, 0.651, 0.11, 0.21, 0.044, steel, target);
