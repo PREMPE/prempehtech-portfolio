@@ -69,7 +69,12 @@ function save() {
   }
 }
 function message(s) {
-  $("#notice").textContent = s;
+  const notice = $("#notice");
+  notice.textContent = s;
+  // On phones the message floats over the page for a moment. Its own place is below the equipment.
+  clearTimeout(message.timer);
+  notice.classList.toggle("fresh", !!s);
+  message.timer = setTimeout(() => notice.classList.remove("fresh"), 5000);
 }
 function btn(label, action, value = "", cls = "") {
   const b = document.createElement("button");

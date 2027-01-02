@@ -489,6 +489,25 @@ class RackDesktopTests(unittest.TestCase):
         expect(p.locator('#tasks')).to_contain_text('1 servers running')
         expect(p.locator('#tasks')).to_contain_text('1 / 2 powered on')
 
+    def test_phone_tap_shows_rack_actions(self):
+        phone = self.browser.new_context(viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True)
+        self.addCleanup(phone.close)
+        p = phone.new_page()
+        p.on('pageerror', lambda e: self.errors.append(str(e)))
+        p.goto(self.page.url + '?build')
+        if not p.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+            self.skipTest('No WebGL2 renderer')
+        p.get_by_role('button', name='Server room', exact=True).first.tap()
+        p.get_by_role('button', name='Explore in 3D', exact=True).first.tap()
+        canvas = p.locator('.walk canvas[data-ready]')
+        size = canvas.bounding_box(timeout=30000)
+        # The server cabinet is in view on arrival, and its actions appear without scrolling by hand.
+        canvas.tap(position={'x': size['width'] * .85, 'y': size['height'] * .45}, timeout=20000)
+        action = p.get_by_role('button', name='Install DC-01', exact=True)
+        expect(action).to_be_in_viewport(ratio=1)
+        action.tap()
+        expect(p.locator('#tasks')).to_contain_text('1 / 3 servers mounted')
+
     def test_console_records_outage_before_leaving(self):
         p = self.page
         p.goto(p.url + '?build&ticket=carrier')
