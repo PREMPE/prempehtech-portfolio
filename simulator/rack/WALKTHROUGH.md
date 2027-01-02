@@ -144,6 +144,22 @@ Changes to power and cabling are noticed the next time a screen opens. To log th
 
 Limits: each log keeps its newest 50 events. Guided practice and free build share the logs but not the wiring, so switching between them logs links going down or up. Wrong DNS records, firewall rules, disks and Linux faults leave no Windows event here. Use the firewall's traffic log, Disk Management and the logs on LNX-01.
 
+## Domain controller health
+
+After DC-01 becomes a domain controller, three places show whether the domain works. All three use the same checks, and checking never changes the lab.
+
+- **Server Manager**, AD DS and DNS pages: the domain, its services, the zone, and **Check domain health**. The result stays on screen until the next check, and says when something has changed since.
+- **Active Directory Users and Computers**, Domain Controllers: the computer account for DC-01. **Show DC-01** on the AD DS page opens it.
+- **Command Prompt** on DC-01: `dcdiag`, `dcdiag /test:dns`, `dcdiag /test:<name>` and `dcdiag /q`, which prints only problems. `nslookup prempehtech.local` shows the domain's address.
+
+The building may call `PrempehDesktop.domainHealth(network())`. It returns `{ok, checks}`, where each check is `{id, area, name, state, detail}`. `area` is `ad` or `dns`, and `state` is `ok`, `warn`, `bad` or `skip`. `ok` is false when any check is `bad`. A missing internet connection is only a `warn`, so a domain can be healthy before the ISP link exists.
+
+1. On DC-01, open Server Manager, AD DS, and choose **Check domain health**. All four checks pass.
+2. Stop DNS in Services and check again. Run `dcdiag`: it stops after Connectivity, because the server cannot be found by name.
+3. Start DNS. In DNS Manager, point the record for the domain itself at 10.20.10.66. Connectivity passes and Advertising fails. Put 10.20.10.5 back.
+
+Limits: the checks assume DC-01 is already a domain controller, so the building decides when to show them. There is one domain controller, so replication is not tested, and the zone has no service (SRV) records.
+
 ## Known gaps
 
 - PowerShell, roles and features, and Group Policy beyond the password and lockout rules are not included.
