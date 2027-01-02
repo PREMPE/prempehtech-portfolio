@@ -47,6 +47,18 @@ class RackDesktopTests(unittest.TestCase):
         p = self.page; self.machine('DC-01', 'domain-controller', ['DC-01']); expect(p.get_by_text('DC-01 has no power.')).to_be_visible(); self.machine('HR-03', off=['DC-01']); self.sign_in('mokafor', 'Welcome-Lab1'); expect(p.get_by_role('alert')).to_contain_text('domain isn’t available')
         p.get_by_label('User name').fill('.\\localadmin'); p.get_by_label('Password', exact=True).fill('Training-Local1'); p.get_by_label('Sign in').click(); expect(p.get_by_label('Start', exact=True)).to_be_visible()
 
+    def test_everyday_programs_and_start_menu(self):
+        p = self.page; self.load(); self.machine('ADMIN'); self.sign_in('.\\localadmin', 'Training-Local1')
+        size = p.locator('dialog.at-computer').bounding_box(); self.assertEqual((size['width'], size['height']), (p.viewport_size['width'], p.viewport_size['height']))
+        calc = self.launch('Calculator'); [calc.get_by_role('button', name=k, exact=True).click() for k in ('1', '2', 'Divide', '0', 'Equals')]; expect(calc.locator('output')).to_have_text('Error')
+        p.keyboard.type('7*8-6'); p.keyboard.press('Enter'); expect(calc.locator('output')).to_have_text('50')
+        note = self.launch('Notepad'); note.get_by_label('Notes').fill('Ask HR for the start date'); note.get_by_role('button', name='Save', exact=True).click()
+        tasks = self.launch('Task Manager'); tasks.get_by_role('button', name='End Calculator').click(); expect(calc).to_have_count(0); expect(tasks.get_by_text('Calculator')).to_have_count(0)
+        p.get_by_label('Show desktop').click(); expect(note).to_be_hidden(); p.get_by_label('Show desktop').click(); expect(note).to_be_visible()
+        p.get_by_label('Search programs').click(); p.get_by_label('Find a program').fill('sett'); p.keyboard.press('Enter'); p.get_by_role('dialog', name='Settings').get_by_role('button', name='Alpine lake').click(); self.assertIn('alpine-lake.webp', p.locator('.area').evaluate('e => e.style.backgroundImage'))
+        self.machine('ADMIN'); self.sign_in('.\\localadmin', 'Training-Local1'); self.assertIn('alpine-lake.webp', p.locator('.area').evaluate('e => e.style.backgroundImage')); expect(self.launch('Notepad').get_by_label('Notes')).to_have_value('Ask HR for the start date')
+        self.machine('HR-01'); self.sign_in('.\\localadmin', 'Training-Local1'); self.assertIn('server-default.svg', p.locator('.area').evaluate('e => e.style.backgroundImage')); expect(self.launch('Notepad').get_by_label('Notes')).to_have_value('')
+
     def test_domain_controller_health(self):
         p = self.page; self.machine('DC-01', 'domain-controller'); self.sign_in('Administrator', 'Training-Lab1'); manager = p.get_by_role('dialog', name='Server Manager'); manager.get_by_role('button', name='AD DS', exact=True).click()
         before = p.evaluate("localStorage['prempeh.enterprise.directory.v1'] + JSON.stringify(JSON.parse(localStorage['prempeh.enterprise.systems.v1']).dns)"); manager.get_by_role('button', name='Check domain health').click(); expect(manager.get_by_role('status')).to_contain_text('All passed')

@@ -755,3 +755,54 @@ dialog > button + button {
     pointer-events: none;
   }
 }
+/* A computer that is in use fills the window, with a slim bar for leaving it. */
+dialog.at-computer[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto auto 1fr;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #1c1c1c;
+}
+dialog.at-computer > button {
+  margin: 4px 0 4px 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #5a5a5a;
+  border-radius: 3px;
+  background: #333;
+  color: #fff;
+  font-size: 13px;
+}
+dialog.at-computer > button:is(:hover, :focus-visible) {
+  background: #4a4a4a;
+}
+dialog.at-computer > :not(button) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  margin: 0;
+}
+/* Server setup, before the full desktop is there: a window on the server's own screen. */
+dialog.at-setup > section {
+  display: grid;
+  padding: 16px;
+  overflow: auto;
+  background: #02152f url("../../assets/wallpapers/server-default.svg")
+    center/cover;
+}
+dialog.at-setup > section > * {
+  place-self: center;
+  max-width: 100%;
+  background: #fff;
+}
+@media (pointer: coarse) {
+  dialog.at-computer > button {
+    min-height: 44px;
+  }
+}
