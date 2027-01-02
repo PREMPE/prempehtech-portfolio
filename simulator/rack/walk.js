@@ -211,9 +211,11 @@ function enterRoom(renderer, stage, bar) {
   const readout = document.createElement("p"),
     options = document.createElement("div");
   options.className = "bar";
-  bar.after(readout, options);
-  readout.textContent =
-    "Use WASD to walk, drag to look and select equipment to operate it.";
+  // Equipment actions sit directly under the picture, so a tap on a phone shows them.
+  bar.before(readout, options);
+  readout.textContent = matchMedia("(pointer: coarse)").matches
+    ? "Drag to look around. Tap equipment to operate it."
+    : "Use WASD to walk, drag to look and select equipment to operate it.";
   function draw() {
     walkPose = {
       room: page,
@@ -232,6 +234,8 @@ function enterRoom(renderer, stage, bar) {
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
+    // A narrow picture needs a wider lens, or the desks and racks start out of view.
+    camera.fov = camera.aspect < 1.3 ? 84 : 68;
     camera.updateProjectionMatrix();
     draw();
   });
@@ -400,6 +404,7 @@ function enterRoom(renderer, stage, bar) {
     }
     selectedId = hit.object.userData.id;
     options.replaceChildren();
+    queueMicrotask(() => options.scrollIntoView({ block: "nearest" }));
     if (!selectedId) return;
     if (selectedId.startsWith("door/")) {
       const id = selectedId.slice(5);
