@@ -758,7 +758,7 @@ dialog > button + button {
 /* A computer that is in use fills the window, with a slim bar for leaving it. */
 dialog.at-computer[open] {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / auto auto 1fr;
+  grid-template: auto minmax(0, 1fr) / auto auto auto 1fr;
   width: 100vw;
   height: 100dvh;
   max-width: none;

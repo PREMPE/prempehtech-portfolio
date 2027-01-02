@@ -386,6 +386,29 @@ const Training = (() => {
       open(pc),
     );
   }
+  /** The written steps for the open assignment or ticket, or null in a free build. */
+  function steps() {
+    if (!C.active) {
+      const id = freeBuild ? drill : "trunk";
+      return id ? { title: freeBuild ? "Repair " + tickets[id][0] : "Ticket #1042", rows: LabSteps.list(id) } : null;
+    }
+    const { sys, dir } = PrempehDesktop.trainingState();
+    const [id, title, , room] = task();
+    const row = order();
+    const done = row ? R.has("lab" + row[0]) : !!sys.deployment[id === "domain" ? "verified" : id];
+    return { title, rows: LabSteps.list(id, { sys, dir, net: network(), room, done }) };
+  }
+  function openSteps() {
+    const plan = steps();
+    if (!plan) return;
+    const win = pop("Steps   ·   " + plan.title, "job-board steps-board");
+    win.append(LabSteps.draw(plan.rows));
+    win.querySelector("[aria-current]")?.scrollIntoView({ block: "center" });
+  }
+  function progress(rows) {
+    const now = rows.findIndex((s) => !s.done);
+    return now < 0 ? "All " + rows.length + " steps done" : "Step " + (now + 1) + " of " + rows.length;
+  }
   function verify() {
     const { sys, dir } = PrempehDesktop.trainingState();
     const [id] = task();
@@ -456,8 +479,14 @@ const Training = (() => {
       make("p", done ? "✓ Verified   ·   " + step.what : step.what),
     );
     if (!done && (mode === "beginner" || reveal)) lead.append(make("p", step.help, "job-hint"));
+    const guide = steps().rows;
+    lead.querySelector("small").textContent += "   /   " + progress(guide).toUpperCase();
     const controls = make("div", "", "job-controls");
-    controls.append(button(step.label, step.run, "job-main"), button("Work orders", board));
+    controls.append(
+      button(step.label, step.run, "job-main"),
+      button("Show all " + guide.length + " steps", openSteps, "job-steps"),
+      button("Work orders", board),
+    );
     if (mode === "intermediate")
       controls.append(
         button(reveal ? "Hide hint" : "Hint", () => {
@@ -551,7 +580,18 @@ const Training = (() => {
           : "Free build   /   Explore the company at your own pace.",
       );
       strip.className = "job-entry";
-      strip.replaceChildren(
+      const guide = steps();
+      if (guide) {
+        const now = guide.rows.find((s) => !s.done);
+        const lead = make("div", "", "job-lead");
+        lead.append(
+          make("small", guide.title.toUpperCase() + "   /   " + progress(guide.rows).toUpperCase()),
+          LabSteps.write(make("p"), now ? now.text : "This ticket is finished."),
+          button("Show all " + guide.rows.length + " steps", openSteps, "job-steps job-main"),
+        );
+        strip.replaceChildren(lead);
+      } else strip.replaceChildren();
+      strip.append(
         prompt,
         link(
           R.has("domain") ? "Continue 3D training →" : "Lab 1   ·   Set up the domain controller →",
@@ -561,7 +601,7 @@ const Training = (() => {
       strip.hidden = false;
     } else strip.hidden = true;
   }
-  return { update, shortcut };
+  return { update, shortcut, steps, openSteps };
 })();
 function updateTraining() {
   Training.update();

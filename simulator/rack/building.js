@@ -124,6 +124,13 @@ function openMachine(id) {
     const toggle = btn(power ? "Power off" : "Power on", "machine-power", id);
     dialog.append(toggle);
   }
+  // The lab’s steps stay within reach while a computer fills the window.
+  if (Training.steps()) {
+    const steps = document.createElement("button");
+    steps.textContent = "Steps";
+    steps.onclick = Training.openSteps;
+    dialog.append(steps);
+  }
   dialog.append(root);
   document.body.append(dialog);
   dialog.showModal();

@@ -110,6 +110,7 @@ function enhanceTicket(){
  const titles=qa('.vm-task-item strong',m).map(x=>x.textContent.trim()),guide=guideForCurrent();
  qa('.vm-task-item',m).forEach(li=>{const s=li.querySelector('span:last-child');if(s){const st=s.querySelector('strong');s.innerHTML='';s.appendChild(st)}});
  const ticket=q('.vm-ticket',m);if(ticket)ticket.innerHTML='<strong>Assigned role:</strong> '+current.data.role+'<br><br><strong>INCIDENT / REQUEST</strong><br>'+current.data.ticket+'<div style="margin-top:10px;padding:10px;background:#eaf4fb;border-left:4px solid #0877b9"><strong>TARGET</strong><br>'+guide.target+'</div>';
+ if(ticket){const go=document.createElement('button');go.className='vm-native-btn primary';go.textContent='Show me the steps';go.style.marginTop='10px';go.onclick=()=>q('.enterprise-guide',m)?.scrollIntoView({block:'start'});ticket.append(go);}
  const design=document.createElement('div');design.className='pt-network-design';
  if(current.track==='networking'||current.track==='integrated'){
    const refs=current.data.tasks.filter(t=>t.expected&&['network','router','dhcp','dns','firewall'].includes(t.app));

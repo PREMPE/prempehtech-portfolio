@@ -470,3 +470,33 @@ footer {
   display: block;
   margin-top: 0.5rem;
 }
+
+/* Numbered steps above each exercise. */
+.lab-guide {
+  margin: 1.2rem 0;
+}
+.lab-guide summary {
+  font-size: 1.07rem;
+}
+.lab-steps {
+  margin: 0.8rem 0;
+  padding-left: 1.6rem;
+}
+.lab-steps li {
+  padding: 0.35rem 0;
+}
+.lab-steps li::marker {
+  font-weight: 700;
+  color: var(--track);
+}
+.lab-steps .answer {
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.7rem;
+  min-height: 34px;
+  font-size: 0.85rem;
+}
+.lab-steps .answer:disabled {
+  opacity: 1;
+  border-color: var(--teal);
+  color: var(--teal);
+}

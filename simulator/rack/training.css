@@ -196,6 +196,70 @@
 .job-content .feedback {
   font-weight: 600;
 }
+/* Numbered steps, in the steps window and above each curriculum exercise. */
+.job-entry .job-lead {
+  flex: 1 1 100%;
+}
+.job-entry .job-steps {
+  margin-top: 10px;
+}
+.steps-board .job-top {
+  position: sticky;
+  top: -22px;
+  flex-wrap: nowrap;
+  padding-top: 8px;
+  background: var(--surface);
+}
+.job-entry .job-lead p {
+  font-weight: 400;
+}
+.lab-steps {
+  margin: 0;
+  padding-left: 30px;
+}
+.lab-steps li {
+  padding: 9px 10px;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+.lab-steps li::marker {
+  font-weight: 700;
+}
+.lab-steps li.done {
+  color: var(--muted);
+}
+.lab-steps li.done::marker {
+  content: "✓   ";
+  color: var(--success);
+}
+.lab-steps li[aria-current] {
+  background: #e4f0ff;
+}
+.lab-steps pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  height: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 13px/1.6 ui-monospace, monospace;
+  border-radius: 8px;
+  background: #152b41;
+  color: #eaf4ff;
+}
+.lab-guide .lab-steps li {
+  padding: 6px 0;
+}
+.lab-guide .answer {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 10px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.lab-guide .answer:disabled {
+  opacity: 1;
+  font-weight: 700;
+}
 /* Windows Server setup, before the regular Windows desktop is available. */
 .commission {
   width: min(870px, calc(96vw - 46px));
