@@ -300,6 +300,47 @@
     input.value = value ?? "";
     return input;
   }
+  /** Numbered steps for one exercise. Each answer stays covered until the learner asks for it. */
+  function guide(fields, verification) {
+    const open = !embedded || TrainingRecord.mode() === "beginner";
+    const box = element(main, "details", "", "panel lab-guide");
+    box.open = open;
+    const list = [
+      ["Read the ticket and the starting evidence below. The values you need are there."],
+      ...fields.map(([label, answer, other, , hint]) => [
+        other === null
+          ? "In “" + label + "”, type the value. " + hint
+          : "In “" + label + "”, choose the option that fits the ticket.",
+        answer,
+      ]),
+      ["Tap Apply & test. Each setting is checked. Fix any highlighted one and test again."],
+      ["Answer the last question: " + verification[0], verification[1]],
+      ["Tap Verify exercise. The exercise is then marked as done."],
+    ];
+    element(box, "summary", "How to complete this exercise   ·   " + list.length + " steps");
+    const steps = element(box, "ol", "", "lab-steps");
+    const covered = [];
+    for (const [text, answer] of list) {
+      const item = element(steps, "li", text);
+      if (!answer || !open) continue;
+      const show = button(
+        item,
+        "Show answer",
+        () => {
+          show.textContent = answer;
+          show.disabled = true;
+        },
+        "answer",
+      );
+      covered.push(show);
+    }
+    if (covered.length)
+      button(box, "Show all answers", (e) => {
+        covered.forEach((b) => b.click());
+        e.currentTarget.remove();
+      });
+    else element(box, "p", "Choose Beginner guidance in the room to see the answers here.");
+  }
   function workspace(row) {
     const [n, topic, book, code, title, pg] = row;
     const [brief, evidence, fields, result, verification] = steps[n];
@@ -321,6 +362,7 @@
       "eyebrow",
     );
     element(main, "h1", title);
+    guide(fields, verification);
     const layout = element(main, "div", "", "workspace");
     const left = element(layout, "section", "", "panel");
     element(left, "h2", "01   Read the ticket");

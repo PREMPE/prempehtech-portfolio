@@ -3,6 +3,10 @@
 Everything runs in the browser. Accounts, addresses and servers are made up, and nothing connects to a real system.
 State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.systems.v1`. `PrempehDesktop.reset()` starts again.
 
+## Steps for learners
+
+`steps.js` holds the written steps for Labs 1 to 3, ticket #1042 and the four repairs. Each step names the exact button, and the page ticks it off from the state of the building. **Show all steps** opens the list, and a **Steps** button stays above every computer. Curriculum exercises build their steps from their own fields. In the building, only Beginner guidance offers those answers. If a button's label changes, change it in `steps.js` too; `tests/test_lab_steps.py` follows the tickets on a phone.
+
 ## Starting the 3D course
 
 Open [3D Enterprise](./?build&learn). A new training building has an access switch, two cable runs, a management workstation and an empty server cabinet. The floor plan leads to room photos and **Explore in 3D**. Both views use the same equipment state. Use fictional training passwords throughout.
