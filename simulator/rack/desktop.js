@@ -4,7 +4,10 @@
    Accounts live in directory.js and everything else in systems.js, shared by every machine in this browser. */
 (() => {
   'use strict';
-  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = 'prempeh.enterprise.directory.v1', SYSTEMS = 'prempeh.enterprise.systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const training = window.Commission?.active;
+  const prefix = training ? 'prempeh.training.' : 'prempeh.enterprise.';
+  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = prefix + 'directory.v1', SYSTEMS = prefix + 'systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const fresh = d => training ? Commission.prepare(S.create(d)) : S.create(d);
   const SVG = 'http://www.w3.org/2000/svg';
 
   /* ---------- saved state ---------- */
@@ -21,7 +24,7 @@
     nextSys = notice(nextSys, nextDir); const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
     try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (!quiet && (moved || changed)) watchers.forEach(f => f());
   }
-  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(S.create(d), d); }
+  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(fresh(d), d); }
 
   /* ---------- building blocks ---------- */
   function h(tag, props = {}, ...kids) {
@@ -58,8 +61,11 @@
 
   function open({root, device, network, power = device.power, tasks: jobs = [], onClose = () => {}}) {
     const net = () => { try { return network?.() ?? null; } catch { return null; } };
-    reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => S.create(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
+    reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => fresh(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
     { const now = net(); commit(Object.keys(sys.machines).reduce((all, id) => S.boot(all, id, now), sys)); } // Every machine that is on asks for an address, not only this one.
+    if (training && power && device.id === 'DC-01' && sys.deployment.stage !== 'online') {
+      return window.openCommissioning({root, h, net, state: () => sys, directory: () => dir, commit, onClose});
+    }
     const server = device.role !== 'workstation', dc = device.role === 'domain-controller', host = h('div', {class: 'prempeh-desktop'}), shadow = host.attachShadow({mode: 'open'});
     host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:min(360px,70dvh)';
     const link = h('link', {rel: 'stylesheet', href: SHEET}), screen = h('div', {class: 'screen', role: 'application', 'aria-label': `${device.id} screen`}); screen.style.visibility = 'hidden';
@@ -299,12 +305,12 @@
     return Object.freeze({close: leaveQuietly});
   }
   function zoneOnline(zone, snapshot) {
-    const current = sys ?? load(SYSTEMS, S.valid, () => S.create());
+    const current = sys ?? load(SYSTEMS, S.valid, () => fresh());
     return S.zoneOnline(current, zone, snapshot);
   }
   /** Load the saved lab when no screen has done it yet, and give machines that were just plugged in an address. */
   function wake(snapshot) {
-    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => S.create(dir)); } if (!snapshot) return;
+    if (!sys) { dir = load(KEY, D.valid, D.create); sys = load(SYSTEMS, S.valid, () => fresh(dir)); } if (!snapshot) return;
     reading = () => snapshot; commit(Object.keys(sys.machines).reduce((all, id) => { if (!S.address(all, id, snapshot)?.auto) return all; const r = S.renew(all, id, snapshot); return r.ok ? r.sys : all; }, sys), dir, true);
   }
   /** The building may call this after a change to power or cabling, so the event logs carry the time it happened. */
@@ -313,5 +319,15 @@
   function printer(id, snapshot = null) {
     wake(snapshot); commit(window.PrempehPrinting.advance(sys, snapshot), dir, true); return window.PrempehPrinting.panel(sys, snapshot, id);
   }
-  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer, observe});
+  function trainingState() {
+    if (!training) return null;
+    wake();
+    return {sys, dir};
+  }
+  function completeAssignment(id) {
+    if (!training || !['domain','identity','client'].includes(id)) return;
+    const mark = id === 'domain' ? 'verified' : id;
+    commit({...sys, deployment: {...sys.deployment, [mark]: true}});
+  }
+  window.PrempehDesktop = Object.freeze({open, reset, zoneOnline, printer, observe, trainingState, completeAssignment});
 })();

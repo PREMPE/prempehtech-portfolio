@@ -74,7 +74,7 @@
         <p class="hero-text">Learn by doing. Practice networking, systems administration, cybersecurity, and cloud computing from entry level through mid level with real troubleshooting logic, progressive hints, and complete guided walkthroughs.</p>
         <div class="hero-actions">
           <button class="primary-btn" id="openWorkspaceBtn" type="button">Open Enterprise Desktop</button>
-          <a class="primary-btn" href="/simulator/rack/?build">3D Enterprise</a>
+          <a class="primary-btn" href="/simulator/rack/?build&amp;learn">3D Enterprise</a>
           <a class="secondary-btn" href="/simulator/rack/curriculum/">Enterprise lab curriculum</a>
           <button class="secondary-btn" id="continueBtn" type="button">Start Learning</button>
           <button class="secondary-btn" id="showHowBtn" type="button">How It Works</button>
@@ -99,6 +99,24 @@
         </div>
         <div class="progress-bar" aria-hidden="true"><span id="progressFill"></span></div>
       </div>
+    </section>
+
+    <section class="how-panel hidden" id="enterprise-record" aria-labelledby="practiceTitle">
+      <span class="panel-kicker">3D ENTERPRISE · PERSONAL PRACTICE</span>
+      <h2 id="practiceTitle">Your practice record</h2>
+      <div class="mode-explain-grid">
+        <article><strong id="practiceRank"></strong><p id="practiceCounts"></p></article>
+        <article><strong>Achievements</strong><p id="practiceBadges"></p></article>
+        <article><strong>Monthly competition</strong><p>Only ranked projects count toward the monthly leaderboard. Practice XP tracks your own progress.</p></article>
+      </div>
+      <p>Sync merges all completed assignments on this browser with your signed-in account. Machines, wiring, passwords and notes stay on this device.</p>
+      <div class="hero-actions">
+        <a class="primary-btn" href="/simulator/rack/?build&amp;learn">Continue in 3D</a>
+        <button type="button" class="secondary-btn" id="practiceSync">Sync practice record</button>
+        <button type="button" class="secondary-btn" id="practiceRanked">Ranked system administration labs</button>
+        <button type="button" class="secondary-btn" id="practiceLeaderboard">Monthly leaderboard</button>
+      </div>
+      <p role="status" id="practiceMessage"></p>
     </section>
 
     <section class="how-panel hidden" id="howPanel" aria-live="polite">
@@ -676,7 +694,7 @@ C:\Users\student&gt;</div>
   <script src="security.js?v=20261101-cyber-1"></script>
   <script src="cloud-config.js?v=20261007-11"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
-  <script src="cloud-save.js?v=20261120-prize-1"></script>
+  <script src="cloud-save.js?v=enterprise-practice-1"></script>
   <script src="cloud-lab.js?v=20261018-environment-1"></script>
   <script src="workspace-icons.js?v=20261009-icons-1"></script>
   <script src="workspace-files.js?v=20261101-cyber-1"></script>
@@ -713,6 +731,8 @@ C:\Users\student&gt;</div>
   <script src="real-tools-10.js?v=20261129-1"></script>
   <script src="real-tools-11.js?v=20261129-1"></script>
   <script src="desktop-folders.js?v=20261129-3"></script>
+  <script src="rack/practice-record.js"></script>
+  <script src="practice-dashboard.js"></script>
   <script src="windows-theme.js?v=20261129-2"></script>
 </body>
 </html>

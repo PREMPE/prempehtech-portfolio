@@ -112,7 +112,10 @@ function openMachine(id) {
   back.textContent = "← " + building[page].name;
   const onClose = () => dialog.close();
   back.onclick = onClose;
-  dialog.onclose = () => dialog.remove();
+  dialog.onclose = () => {
+    dialog.remove();
+    if (Commission.active) updateTraining();
+  };
   dialog.append(back);
   if (stage !== "closed" && (!freeBuild || !serverIds.includes(id))) {
     const toggle = btn(power ? "Power off" : "Power on", "machine-power", id);
@@ -122,6 +125,8 @@ function openMachine(id) {
   document.body.append(dialog);
   dialog.showModal();
   const tasks = [];
+  const job = Training.shortcut(id);
+  if (job) tasks.push(job);
   function shortcut(label, action, value = "") {
     tasks.push({
       label,

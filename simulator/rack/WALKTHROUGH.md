@@ -3,6 +3,19 @@
 Everything runs in the browser. Accounts, addresses and servers are made up, and nothing connects to a real system.
 State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.systems.v1`. `PrempehDesktop.reset()` starts again.
 
+## Starting the 3D course
+
+Open [3D Enterprise](./?build&learn). A new training building has an access switch, two cable runs, a management workstation and an empty server cabinet. The floor plan leads to room photos and **Explore in 3D**. Both views use the same equipment state. Use fictional training passwords throughout.
+
+1. Enter the server room. Mount DC-01 in any free two-unit bay, connect a power supply, start it and connect NIC 1. Open DC-01 with the local training account. Under **Configure this local server → Ethernet**, use the static IPv4 plan in SYS-001. Install AD DS, DNS and management tools, add a new forest, complete prerequisites and restart. The restore password is discarded after validation.
+2. Sign in as the domain administrator. Inspect the AD DS and DNS pages. Return to the room and run the checks. The prepared ADMIN workstation automatically joins during the restart and tests the new domain. Disconnecting its cable should make verification fail.
+3. Follow the next assignment in Active Directory Users and Computers. Create Ama Boateng under Human Resources, then open **Properties → Member Of → Add** and choose HR-Staff. Return to the room and run the checks.
+4. Start DHCP from **Tools → Services** on DC-01. The scope and reservation already exist. Run a cable to HR-01, connect the PC, patch its jack to a free staff port and sign in as aboateng. Verify the lease and access.
+
+**Work orders** also opens four repair tickets, the original trunk exercise and the curriculum. The 212 curriculum cases run with their own evidence and settings inside the assigned room. They share exercise records with the standalone catalog. Their changes do not affect the building.
+
+Training uses separate browser storage under `prempeh.training.`. Restart clears this training building and assignment selection. Free build, repair tickets, curriculum worksheets and earned badges are kept. Personal practice XP is awarded once per assignment. On the simulator practice panel, a signed-in learner can choose to merge only completion flags with account metadata. Each device keeps its own building and passwords. This record is excluded from monthly scoring.
+
 ## Script order
 
 `engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.
