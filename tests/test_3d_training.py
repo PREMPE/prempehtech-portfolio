@@ -105,6 +105,7 @@ class TrainingTests(unittest.TestCase):
         admin.get_by_role('button', name='Connect PC').click()
         self.click('Run checks')
         expect(p.locator('dialog')).to_contain_text('+100 practice XP')
+        expect(p.locator('dialog details')).to_contain_text('Active Directory and DNS are running')
         self.click('Close', 'Run checks')
         expect(p.locator('dialog')).to_contain_text('already awarded')
         p.locator('dialog.job-board').get_by_role('button', name='Next · Provision an HR employee').click()

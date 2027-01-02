@@ -389,7 +389,11 @@ const Training = (() => {
   function verify() {
     const { sys, dir } = PrempehDesktop.trainingState();
     const [id] = task();
-    const report = tests(id, sys, dir, network());
+    const net = network();
+    const report = tests(id, sys, dir, net);
+    const health =
+      id === "domain" && sys.deployment.stage === "online" ? PrempehDesktop.domainHealth(net) : null;
+    if (health) report.push(["DC-01 passes the local AD DS and DNS checks", health.ok]);
     if (id !== "domain") report.unshift(["Lab 1 verified in this building", sys.deployment.verified]);
     if (id === "client") report.unshift(["Lab 2 verified in this building", sys.deployment.identity]);
     const success = report.every(([, ok]) => ok);
@@ -404,6 +408,22 @@ const Training = (() => {
     const win = pop(result, "job-board");
     for (const [text, ok] of report)
       win.append(make("p", (ok ? "✓  " : "✕  ") + text, ok ? "job-ok" : "job-fail"));
+    if (health) {
+      const details = make("details");
+      details.open = !health.ok;
+      details.append(make("summary", "Domain diagnostics · dcdiag"));
+      for (const check of health.checks) {
+        const state = { ok: "Passed", warn: "Warning", bad: "Failed", skip: "Skipped" }[check.state];
+        details.append(
+          make(
+            "p",
+            state + " · " + check.name + " — " + check.detail,
+            check.state === "bad" ? "job-fail" : "",
+          ),
+        );
+      }
+      win.append(details);
+    }
     if (success) win.append(nextButton(id, () => win.close()));
   }
   function nextButton(id, close = () => {}) {
