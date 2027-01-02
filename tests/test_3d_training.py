@@ -192,3 +192,36 @@ class TrainingTests(unittest.TestCase):
                             document.querySelector('.site-header').getBoundingClientRect().bottom''')
         self.click('Ranked system administration labs')
         expect(p.locator('.track-tab[data-track="sysadmin"]')).to_have_attribute('aria-selected', 'true')
+
+    def test_new_zone_and_planned_dhcp(self):
+        p = self.p
+        self.click('Enter Server room', 'Mount DC-01 · U1–2', 'Connect PSU A', 'Start server', 'Connect NIC')
+        p.evaluate("""() => {
+          const C = Commission, forest = {forest: 'new', domain: C.name, dns: true, gc: true, netbios: 'PREMPEHTECH', recovery: 'Demo-1234', confirm: 'Demo-1234'};
+          let sys = C.configure(PrempehDesktop.trainingState().sys, C.adapter, null);
+          for (const [step, values] of [['roles', {ad: true, dns: true}], ['promote', forest]]) sys = C.advance(sys, step, values, null);
+          localStorage.setItem('prempeh.training.systems.v1', JSON.stringify(sys));
+        }""")
+        records = "() => JSON.parse(localStorage['prempeh.training.systems.v1']).dns.records.map(r => r.name).sort()"
+        self.assertEqual(p.evaluate(records), [])
+        p.reload()
+        self.click('Open DC-01')
+        self.field('Password', 'Training-Local1')
+        self.click('Sign in', 'Restart now')
+        p.locator('dialog').wait_for(state='detached')
+        self.assertEqual(p.evaluate(records), ['@', 'admin', 'dc-01'])
+        self.click('Open DC-01')
+        self.signin('Administrator', 'Training-Lab1')
+        manager = p.get_by_role('dialog', name='Server Manager')
+        expect(manager).to_contain_text('DHCP starts in Lab 3')
+        expect(manager.locator('.stopped')).to_have_count(0)
+        self.click('Tools')
+        p.get_by_role('menuitem', name='Services', exact=True).click()
+        services = p.get_by_role('dialog', name='Services', exact=True)
+        expect(services).to_contain_text('off on purpose until Lab 3')
+        for action in ('Start', 'Stop'):
+            services.locator('tr', has_text='DHCP').click()
+            services.get_by_role('button', name=action, exact=True).click()
+        expect(services).not_to_contain_text('on purpose')
+        services.get_by_label('Close', exact=True).click()
+        expect(manager.locator('.stopped').first).to_be_visible()

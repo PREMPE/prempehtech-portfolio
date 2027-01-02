@@ -16,6 +16,14 @@ Open [3D Enterprise](./?build&learn). A new training building has an access swit
 
 Training uses separate browser storage under `prempeh.training.`. Restart clears this training building and assignment selection. Free build, repair tickets, curriculum worksheets and earned badges are kept. Personal practice XP is awarded once per assignment. On the simulator practice panel, a signed-in learner can choose to merge only completion flags with account metadata. Each device keeps its own building and passwords. This record is excluded from monthly scoring.
 
+### DNS and DHCP in the new domain
+
+A new training building starts with an empty DNS zone. The restart adds the records for the domain and DC-01. Each joined computer then adds its own record the first time it can reach the domain: ADMIN straight away, HR-01 when it gets its address, and FS-01 or VMH-01 after they are mounted and started. Linux machines, printers and guest devices don't register. Add their records by hand in DNS Manager, with New Host and New Alias. A record that is deleted stays deleted until `ipconfig /registerdns` runs on that computer.
+
+DHCP is off on purpose until Lab 3. Server Manager, Services, the DHCP console and Monitoring all say so. After the first start it is an ordinary service, and stopping it shows as a fault.
+
+Free build, the repair tickets and training buildings saved before this change keep the records they have.
+
 ## Script order
 
 `engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.

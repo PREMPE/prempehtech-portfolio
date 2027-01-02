@@ -18,8 +18,10 @@
     dc.services = { "Active Directory": false, DNS: false, DHCP: false };
     dc.nic = { enabled: true, dhcp: true, ip: "", mask: "", gateway: "", dns: "" };
     dc.lease = null;
-    sys.dns.records = sys.dns.records.filter((r) => !["@", "dc-01"].includes(r.name));
-    sys.deployment = { stage: "workgroup" };
+    // A new zone holds nothing. The restart adds the controller, and clients add themselves.
+    sys.dns.records = [];
+    // DHCP stays off until Lab 3.
+    sys.deployment = { stage: "workgroup", registered: {}, later: "DHCP" };
     const admin = sys.machines.ADMIN;
     admin.nic = { ...adapter, enabled: true, dhcp: false, ip: "10.20.10.10" };
     admin.lease = null;
@@ -104,6 +106,7 @@
       }
       // The prepared management workstation joins the new training domain.
       next.machines.ADMIN.joined = true;
+      return S.enroll(next, net);
     } else throw Error("Unknown deployment step.");
     return next;
   }
