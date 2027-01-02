@@ -125,3 +125,25 @@ test('dcdiag reports the same health and never changes the lab', () => {
   assert.match(run('dcdiag', down), /failed test Connectivity[\s\S]*Skipping all tests/); assert.match(run('dcdiag /test:DNS', down), /FAIL  DNS service[\s\S]*failed test DNS/); assert.match(run('dcdiag /q', quiet), /failed test Advertising/); assert.doesNotMatch(run('dcdiag /test:services'), /Advertising/);
   assert.match(run('dcdiag /fix'), /only reads/); assert.match(run('dcdiag /test:nothing'), /^Usage/); assert.match(run('dcdiag', sys, 'HR-03'), /not recognized/); assert.match(run('help'), /dcdiag/); assert.doesNotMatch(run('help', sys, 'HR-03'), /dcdiag/);
 });
+
+/** A training building just after DC-01 restarts: an empty zone, DHCP off and only the controller's own records. */
+function newDomain() {
+  const {sys, dir} = fresh(), s = structuredClone(sys); s.machines['DC-01'].services.DHCP = false; s.dns.records = ['@', 'dc-01'].map(name => ({name, type: 'A', value: '10.20.10.5'})); for (const m of Object.values(s.machines)) m.lease = null; s.dhcp.scopes.forEach(x => { x.leases = {}; });
+  s.deployment = {stage: 'online', registered: {}, later: 'DHCP'}; return {sys: s, dir};
+}
+const names = s => s.dns.records.map(r => r.name).sort();
+
+test('computers add themselves to a new zone once, when they can reach the domain', () => {
+  const {sys} = newDomain(), off = {...net, machines: {'FS-01': false, 'VMH-01': false}}, first = S.enroll(sys, off); assert.deepEqual(names(first), ['@', 'dc-01']);
+  const both = S.enroll(first, net); assert.deepEqual(names(both), ['@', 'dc-01', 'fs-01', 'vmh-01']); assert.ok(!names(both).some(n => ['hr-01', 'lnx-01', 'kiosk'].includes(n)));
+  const gone = S.removeRecord(both, both.dns.records.findIndex(r => r.name === 'fs-01')); assert.equal(S.enroll(gone, net), gone);
+  const back = W.run({sys: gone, dir: {}, net, id: 'FS-01', user: {logon: 'Administrator'}, token: {id: 'x', groups: [], admin: true}}, 'ipconfig /registerdns'); assert.ok(names(back.sys).includes('fs-01')); assert.match(W.run({sys: gone, dir: {}, net, id: 'FS-01', user: {logon: 'x'}, token: {id: 'x', groups: [], admin: false}}, 'ipconfig /registerdns').output, /elevation/);
+  const silent = S.setService(sys, 'DC-01', 'DNS', false); assert.deepEqual(names(S.enroll(silent, net)), ['@', 'dc-01']); const ordinary = fresh().sys; assert.equal(S.enroll(ordinary, net), ordinary);
+});
+
+test('DHCP is planned to be off until it is first started, and then registers its clients', () => {
+  const {sys, dir} = newDomain(), check = s => S.monitor(s, dir, net).find(c => c.id === 'DC-01-DHCP'); assert.ok(S.later(sys, 'DC-01', 'DHCP')); assert.ok(!S.later(sys, 'DC-01', 'DNS')); assert.match(check(sys).detail, /Lab 3/); assert.equal(S.renew(sys, 'HR-01', net).ok, false);
+  const on = S.setService(sys, 'DC-01', 'DHCP', true), lease = S.renew(on, 'HR-01', net); assert.ok(lease.ok); assert.equal(lease.sys.dns.records.find(r => r.name === 'hr-01').value, lease.ip); assert.ok(!names(S.renew(on, 'KIOSK', net).sys).includes('kiosk'));
+  const off = S.setService(on, 'DC-01', 'DHCP', false); assert.ok(!S.later(off, 'DC-01', 'DHCP')); assert.equal(check(off).state, 'Critical'); assert.equal(S.renew(off, 'HR-01', net).ok, false);
+  const plain = fresh().sys; assert.equal(check(S.setService(plain, 'DC-01', 'DHCP', false)).state, 'Critical');
+});
