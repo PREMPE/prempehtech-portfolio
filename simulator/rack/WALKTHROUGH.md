@@ -3,6 +3,19 @@
 Everything runs in the browser. Accounts, addresses and servers are made up, and nothing connects to a real system.
 State is saved under `prempeh.enterprise.directory.v1` and `prempeh.enterprise.systems.v1`. `PrempehDesktop.reset()` starts again.
 
+## Starting the 3D course
+
+Open [3D Enterprise](./?build&learn). A new training building has an access switch, two cable runs, a management workstation and an empty server cabinet. The floor plan leads to room photos and **Explore in 3D**. Both views use the same equipment state. Use fictional training passwords throughout.
+
+1. Enter the server room. Mount DC-01 in any free two-unit bay, connect a power supply, start it and connect NIC 1. Open DC-01 with the local training account. Under **Configure this local server → Ethernet**, use the static IPv4 plan in SYS-001. Install AD DS, DNS and management tools, add a new forest, complete prerequisites and restart. The restore password is discarded after validation.
+2. Sign in as the domain administrator. Inspect the AD DS and DNS pages. Return to the room and run the checks. The prepared ADMIN workstation automatically joins during the restart and tests the new domain. Disconnecting its cable should make verification fail.
+3. Follow the next assignment in Active Directory Users and Computers. Create Ama Boateng under Human Resources, then open **Properties → Member Of → Add** and choose HR-Staff. Return to the room and run the checks.
+4. Start DHCP from **Tools → Services** on DC-01. The scope and reservation already exist. Run a cable to HR-01, connect the PC, patch its jack to a free staff port and sign in as aboateng. Verify the lease and access.
+
+**Work orders** also opens four repair tickets, the original trunk exercise and the curriculum. The 212 curriculum cases run with their own evidence and settings inside the assigned room. They share exercise records with the standalone catalog. Their changes do not affect the building.
+
+Training uses separate browser storage under `prempeh.training.`. Restart clears this training building and assignment selection. Free build, repair tickets, curriculum worksheets and earned badges are kept. Personal practice XP is awarded once per assignment. On the simulator practice panel, a signed-in learner can choose to merge only completion flags with account metadata. Each device keeps its own building and passwords. This record is excluded from monthly scoring.
+
 ## Script order
 
 `engine.js`, `cli.js`, `directory.js`, `linux.js`, `gateway.js`, `systems.js`, `winshell.js`, `connection.js`, `printing.js`, `events.js`, `apps.js`, `gateway-apps.js`, `wireless.js`, `power.js`, `facility-apps.js`, `desktop.js`, `building.js`, `wiring.js`, `cabinet.js`, `edge.js`, `facilities.js`, `campus.js`, `print-room.js`, `hall.js`, `finishes.js`, `desks.js`, `rack-models.js`, `interiors.js`, `walk.js`, `company.js`, all with `defer`.
@@ -143,6 +156,22 @@ The lab compares each machine with how it looked a moment ago and logs what chan
 Changes to power and cabling are noticed the next time a screen opens. To log them when they happen, the building may call `PrempehDesktop.observe(network())` after each change. It is quick when nothing changed.
 
 Limits: each log keeps its newest 50 events. Guided practice and free build share the logs but not the wiring, so switching between them logs links going down or up. Wrong DNS records, firewall rules, disks and Linux faults leave no Windows event here. Use the firewall's traffic log, Disk Management and the logs on LNX-01.
+
+## Domain controller health
+
+After DC-01 becomes a domain controller, three places show whether the domain works. All three use the same checks, and checking never changes the lab.
+
+- **Server Manager**, AD DS and DNS pages: the domain, its services, the zone, and **Check domain health**. The result stays on screen until the next check, and says when something has changed since.
+- **Active Directory Users and Computers**, Domain Controllers: the computer account for DC-01. **Show DC-01** on the AD DS page opens it.
+- **Command Prompt** on DC-01: `dcdiag`, `dcdiag /test:dns`, `dcdiag /test:<name>` and `dcdiag /q`, which prints only problems. `nslookup prempehtech.local` shows the domain's address.
+
+The building may call `PrempehDesktop.domainHealth(network())`. It returns `{ok, checks}`, where each check is `{id, area, name, state, detail}`. `area` is `ad` or `dns`, and `state` is `ok`, `warn`, `bad` or `skip`. `ok` is false when any check is `bad`. A missing internet connection is only a `warn`, so a domain can be healthy before the ISP link exists.
+
+1. On DC-01, open Server Manager, AD DS, and choose **Check domain health**. All four checks pass.
+2. Stop DNS in Services and check again. Run `dcdiag`: it stops after Connectivity, because the server cannot be found by name.
+3. Start DNS. In DNS Manager, point the record for the domain itself at 10.20.10.66. Connectivity passes and Advertising fails. Put 10.20.10.5 back.
+
+Limits: the checks assume DC-01 is already a domain controller, so the building decides when to show them. There is one domain controller, so replication is not tested, and the zone has no service (SRV) records.
 
 ## Known gaps
 

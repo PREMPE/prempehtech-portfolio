@@ -448,6 +448,13 @@ function enterRoom(renderer, stage, bar) {
           " · " +
           liveFeeds(name).length +
           " live feeds";
+        const host = hostIds[name],
+          run = runs[host];
+        readout.textContent +=
+          " · NIC 1 " + (E.linkUp(network(), host + "/1") ? "up" : "down");
+        if (Commission.active && name === Commission.host && powerById[name])
+          readout.textContent +=
+            " · " + Commission.status(PrempehDesktop.trainingState().sys);
         const act = (text, action, value = "") =>
           control(options, text, () => {
             currentServer = name;
@@ -462,6 +469,11 @@ function enterRoom(renderer, stage, bar) {
         if (liveFeeds(name).length)
           act(powerById[name] ? "Shut down" : "Start server", "boot");
         if (!unit.A && !unit.B) act("Remove server", "unmount");
+        options.append(
+          run
+            ? btn(run.connected ? "Unplug NIC" : "Connect NIC", "desk", host)
+            : btn("Run Cat6", "run", host),
+        );
         options.append(btn("Open " + name, "computer", name));
       }
       options.append(

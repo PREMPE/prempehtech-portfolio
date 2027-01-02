@@ -339,6 +339,24 @@
       if(!names[action]||!client||!user)throw new Error('Start a guest session first');
       const {data,error}=await client.rpc(names[action],args);if(error)throw error;return data;
     },
+    // Opt-in personal milestones. They never enter the scored progress or prize RPCs.
+    async syncPractice() {
+      if (!client || !user || user.is_anonymous) throw new Error("Sign in to sync practice.");
+      const id = user.id;
+      const record = window.TrainingRecord;
+      const {data, error} = await client.auth.getUser();
+      if (error || !data.user || data.user.id !== id || user?.id !== id) throw new Error("Check your sign-in.");
+      const remote = data.user.user_metadata?.enterprise_practice_v1;
+      const merged = record.packed(remote);
+      if (remote !== merged) {
+        const saved = await client.auth.updateUser({data: {enterprise_practice_v1: merged}});
+        if (saved.error || saved.data?.user?.id !== id || user?.id !== id ||
+            saved.data.user.user_metadata?.enterprise_practice_v1 !== merged) {
+          throw new Error("Practice sync failed.");
+        }
+      }
+      record.restore(merged);
+    },
     isGuest:()=>Boolean(user?.is_anonymous),
     ensurePlayer,
     playerKey: () => user?.id||"guest",

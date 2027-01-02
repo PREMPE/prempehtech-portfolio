@@ -121,6 +121,13 @@ function serverCabinet(view) {
   const detail = document.createElement("div");
   const heading = document.createElement("strong");
   heading.textContent = building.room.machines.find((m) => m[0] === id)[3];
+  if (Commission.active && id === Commission.host) {
+    heading.textContent =
+      "DC-01  ·  " +
+      (unit && powerById[id]
+        ? Commission.status(PrempehDesktop.trainingState().sys)
+        : "Windows Server");
+  }
   const hint = document.createElement("p");
   const live = liveFeeds(id);
   hint.textContent = unit
@@ -157,6 +164,15 @@ function serverCabinet(view) {
       " · " +
       (E.linkUp(network(), hostIds[id] + "/1") ? "Link up" : "Link down");
     detail.append(line);
+    if (Commission.active) {
+      const host = hostIds[id],
+        run = runs[host];
+      detail.append(
+        run
+          ? btn(run.connected ? "Unplug NIC" : "Connect NIC", "desk", host)
+          : btn("Run Cat6", "run", host),
+      );
+    }
   }
   const supply = document.createElement("h3");
   supply.textContent = "Shared power feeds";

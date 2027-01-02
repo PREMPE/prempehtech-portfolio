@@ -108,3 +108,20 @@ test('egress rules distinguish guest from staff', () => {
     assert.equal(ping(sys, 'KIOSK', '203.0.113.10', filtered), !staff);
   }
 });
+
+test('domain health follows services, records, settings, links and power', () => {
+  const {sys, dir} = fresh(), health = (s, n = net) => Object.fromEntries(S.domainHealth(s, dir, n).map(x => [x.id, x.state])), all = Object.values(health(sys)); assert.deepEqual(all, Array(8).fill('ok')); assert.deepEqual(Object.values(health(sys, null)), all);
+  const ads = health(S.setService(sys, 'DC-01', 'Active Directory', false)); assert.deepEqual([ads.Connectivity, ads.Advertising, ads.Services, ads.DnsRecords], ['ok', 'bad', 'bad', 'ok']);
+  const dns = health(S.setService(sys, 'DC-01', 'DNS', false)); assert.deepEqual([dns.Connectivity, dns.Advertising, dns.DnsService, dns.DnsRecords], ['bad', 'bad', 'bad', 'skip']);
+  const record = (name, value) => S.setRecord(sys, {name, type: 'A', value}, sys.dns.records.findIndex(r => r.name === name)); assert.deepEqual([health(record('@', '10.20.10.66')).Connectivity, health(record('@', '10.20.10.66')).Advertising], ['ok', 'bad']); assert.equal(health(record('dc-01', '10.20.10.66')).Connectivity, 'bad');
+  const moved = S.setNic(sys, 'DC-01', {dns: '10.20.10.6'}, net); assert.equal(health(moved).DnsClient, 'bad'); assert.equal(health(S.setForwarder(sys, false)).DnsForwarder, 'warn'); assert.equal(health(sys, {...net, edge: {gateway: true, transit: false, fibre: false, online: false}}).DnsForwarder, 'warn');
+  const off = health(sys, {...net, machines: {'DC-01': false}}); assert.equal(off.Connectivity, 'bad'); assert.ok(Object.values(off).slice(1).every(x => x === 'skip'));
+  const loose = structuredClone(net); loose.devices['dc-01'] = {name: 'DC-01', model: 'host'}; loose.hosts = {...S.RACK, 'DC-01': 'dc-01'}; assert.deepEqual([health(sys, loose).Connectivity, health(sys, loose).Services], ['bad', 'ok']);
+});
+
+test('dcdiag reports the same health and never changes the lab', () => {
+  const {sys, dir} = fresh(), run = (line, s = sys, id = 'DC-01') => { const r = W.run({sys: s, dir, net, id, user: {logon: 'Administrator'}, token: {id: 'x', groups: [], admin: true}}, line); assert.equal(r.sys, s); return r.output; }, down = S.setService(sys, 'DC-01', 'DNS', false), quiet = S.setService(sys, 'DC-01', 'Active Directory', false);
+  assert.match(run('dcdiag'), /DC-01 passed test Connectivity[\s\S]*passed test Advertising[\s\S]*passed test MachineAccount[\s\S]*passed test Services$/); assert.match(run('dcdiag /test:dns'), /prempehtech\.local passed test DNS$/); assert.equal(run('dcdiag /q'), '');
+  assert.match(run('dcdiag', down), /failed test Connectivity[\s\S]*Skipping all tests/); assert.match(run('dcdiag /test:DNS', down), /FAIL  DNS service[\s\S]*failed test DNS/); assert.match(run('dcdiag /q', quiet), /failed test Advertising/); assert.doesNotMatch(run('dcdiag /test:services'), /Advertising/);
+  assert.match(run('dcdiag /fix'), /only reads/); assert.match(run('dcdiag /test:nothing'), /^Usage/); assert.match(run('dcdiag', sys, 'HR-03'), /not recognized/); assert.match(run('help'), /dcdiag/); assert.doesNotMatch(run('help', sys, 'HR-03'), /dcdiag/);
+});
