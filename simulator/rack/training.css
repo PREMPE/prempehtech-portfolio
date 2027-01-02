@@ -214,6 +214,9 @@
   gap: 16px;
   padding: 14px 20px;
 }
+.dc-title > span {
+  white-space: nowrap;
+}
 .dc-pane {
   max-height: calc(100dvh - 200px);
   min-height: min(420px, 50vh);

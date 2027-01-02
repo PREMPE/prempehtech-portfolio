@@ -13,9 +13,14 @@
     if (!persistent)
       message.textContent = "Browser storage unavailable. Local changes last for this visit only.";
   }
+  function showSection(section) {
+    // The sticky navigation wraps onto several lines on a phone.
+    section.style.scrollMarginTop = document.querySelector(".site-header").offsetHeight + 12 + "px";
+    section.scrollIntoView({ behavior: "instant", block: "start" });
+  }
   function visit() {
     display();
-    if (location.hash === "#enterprise-record") panel.scrollIntoView();
+    if (location.hash === "#enterprise-record") showSection(panel);
   }
   window.addEventListener("hashchange", visit);
   window.addEventListener("pageshow", visit);
@@ -23,7 +28,7 @@
   byId("practiceLeaderboard").onclick = () => window.PrempehLeaderboard.open();
   byId("practiceRanked").onclick = () => {
     document.querySelector('.track-tab[data-track="sysadmin"]').click();
-    byId("tracks").scrollIntoView();
+    showSection(byId("tracks"));
   };
   const sync = byId("practiceSync");
   sync.onclick = async () => {

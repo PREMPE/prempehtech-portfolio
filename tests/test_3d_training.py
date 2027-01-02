@@ -188,5 +188,7 @@ class TrainingTests(unittest.TestCase):
         p.route('https://**/*', lambda route: route.abort())
         p.get_by_role('link', name='Practice record').click()
         expect(p.locator('#practiceRank')).to_contain_text('25 practice XP')
+        p.wait_for_function('''() => document.querySelector('#practiceRank').getBoundingClientRect().top >=
+                            document.querySelector('.site-header').getBoundingClientRect().bottom''')
         self.click('Ranked system administration labs')
         expect(p.locator('.track-tab[data-track="sysadmin"]')).to_have_attribute('aria-selected', 'true')

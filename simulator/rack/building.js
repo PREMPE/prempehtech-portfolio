@@ -114,7 +114,10 @@ function openMachine(id) {
   back.onclick = onClose;
   dialog.onclose = () => {
     dialog.remove();
-    if (Commission.active) updateTraining();
+    if (Commission.active) {
+      updateTraining();
+      document.querySelector("#shift").scrollIntoView({ block: "nearest" });
+    }
   };
   dialog.append(back);
   if (stage !== "closed" && (!freeBuild || !serverIds.includes(id))) {
