@@ -6,7 +6,7 @@
   'use strict';
   const training = window.Commission?.active;
   const prefix = training ? 'prempeh.training.' : 'prempeh.enterprise.';
-  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = prefix + 'directory.v1', SYSTEMS = prefix + 'systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href;
+  const D = window.PrempehDirectory, S = window.PrempehSystems, KEY = prefix + 'directory.v1', SYSTEMS = prefix + 'systems.v1', SHEET = new URL('desktop.css', document.currentScript.src).href, ASSETS = new URL('../../assets/', document.currentScript.src).href, PERSONAL = prefix + 'personal.v1';
   const fresh = d => training ? Commission.prepare(S.create(d)) : S.create(d);
   const SVG = 'http://www.w3.org/2000/svg';
 
@@ -24,7 +24,15 @@
     nextSys = notice(nextSys, nextDir); const moved = nextDir !== dir, changed = nextSys !== sys; dir = nextDir; sys = nextSys;
     try { if (moved) localStorage.setItem(KEY, JSON.stringify(dir)); if (changed) localStorage.setItem(SYSTEMS, JSON.stringify(sys)); } catch { /* lasts for this visit only */ } if (!quiet && (moved || changed)) watchers.forEach(f => f());
   }
-  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); } catch { /* nothing was saved */ } const d = D.create(); commit(fresh(d), d); }
+  function reset() { dir = sys = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SYSTEMS); localStorage.removeItem(PERSONAL); } catch { /* nothing was saved */ } const d = D.create(); commit(fresh(d), d); }
+
+  /** What one person keeps on one machine: {wallpaper, notes}. It is separate from the lab's own state and never affects it. */
+  function personal(key, change) {
+    let all = {}; try { all = JSON.parse(localStorage.getItem(PERSONAL)) ?? {}; } catch { /* start fresh */ }
+    if (change) { all[key] = {...all[key], ...change}; try { localStorage.setItem(PERSONAL, JSON.stringify(all)); } catch { /* lasts for this visit only */ } } return all[key] ?? {};
+  }
+  const WALLPAPERS = [['server', 'Server blue'], ['alpine-lake', 'Alpine lake'], ['forest-canopy', 'Forest canopy'], ['mountain-peaks', 'Mountain peaks'], ['sunlit-valley', 'Sunlit valley'], ['tropical-beach', 'Tropical beach']];
+  const wallpaper = (id, thumb = false) => `${ASSETS}wallpapers/${id === 'server' || !WALLPAPERS.some(w => w[0] === id) ? 'server-default.svg' : `${id}${thumb ? '-thumb' : ''}.webp`}`;
 
   /* ---------- building blocks ---------- */
   function h(tag, props = {}, ...kids) {
@@ -47,10 +55,12 @@
     server: [['#44566a', 'M2 1h12v14H2z'], ['#91a6ba', 'M3.500 2.500h9v3h-9zM3.500 6.500h9v3h-9zM3.500 10.500h9v3h-9z'], ['#59d98e', 'M4.200 3.500h1.200v1H4.200zM4.200 7.500h1.200v1H4.200zM4.200 11.500h1.200v1H4.200z']],
     cmd: [['#17191c', 'M1 2h14v12H1z'], ['#c9ced4', 'M1 2h14v2H1z'], ['#f2f2f2', 'M3 6l3 2.300L3 10.600V9.200l1.300-.9L3 7.400zM7 10h4v1H7z']],
     bin: [['#cfe3f2', 'M3 4h10l-1 11H4z'], ['#8fb6d3', 'M2.500 2.500h11v1.700h-11zM6 6h1v7H6zM9 6h1v7H9z']],
-    home: [['#fff', 'M2 3h5v4.500H2zM8 3h6v4.500H8zM2 8.500h5V13H2zM8 8.500h6V13H8z']],
+    home: [['#fff', 'M8 1l6 3.500v7L8 15l-6-3.500v-7zM8 2.700L3.500 5.300v5.400L8 13.300l4.500-2.600V5.300zM8 5l2.700 1.500v3L8 11 5.300 9.500v-3z']],
+    exit: [['#fff', 'M2 2h7v2H4v8h5v2H2zM10 4.500L14.500 8 10 11.500V9H6V7h4z']], lan: [['#fff', 'M1 2h14v9H9v2h3v1.300H4V13h3v-2H1zM2.300 3.300v6.400h11.400V3.300z']], lanoff: [['#fff', 'M1 2h14v4h-1.300V3.300H2.300v6.400H8V11H1zM4 13h4v1.300H4z'], ['#ff8f85', 'M9.500 8l2.500 2.500L14.500 8l1 1L13 11.500l2.500 2.500-1 1-2.500-2.500L9.500 15l-1-1 2.500-2.500L8.500 9z']],
     back: [['#2a6fb8', 'M9.500 3L4 8l5.500 5V9.700H13V6.300H9.500z']], next: [['#2a6fb8', 'M6.500 3L12 8l-5.500 5V9.700H3V6.300h3.500z']], up: [['#d9a62e', 'M1 5h5l1.500 1.500H15V14H1z'], ['#2f8f46', 'M8 1l3.500 4H9.200v4H6.800V5H4.500z']], refresh: [['#2f8f46', 'M8 2.500a5.500 5.500 0 1 0 5.500 5.500h-2A3.500 3.500 0 1 1 8 4.500V7l4-3.500L8 0z']], find: [['#6b7c8d', 'M6.500 1.500a5 5 0 1 1 0 10a5 5 0 0 1 0-10zm0 1.800a3.200 3.200 0 1 0 0 6.400a3.200 3.200 0 0 0 0-6.400zM10 9l5 5-1.500 1.500-5-5z']], props: [['#fff', 'M3 1h10v14H3z'], ['#6b7c8d', 'M3 1h10v14H3zM4 2v12h8V2zM5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z']], error: [['#c42b1c', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M5.500 4.500l2.500 2.500 2.500-2.500 1 1L9 8l2.500 2.500-1 1L8 9l-2.500 2.500-1-1L7 8 4.500 5.500z']], info: [['#0f6cbd', 'M8 1a7 7 0 1 1 0 14a7 7 0 0 1 0-14z'], ['#fff', 'M7.200 4h1.600v1.600H7.200zM7.200 6.800h1.600V12H7.200z']], warn: [['#f7c325', 'M8 1l7.500 14H.5z'], ['#222', 'M7.200 5.500h1.600V10H7.200zM7.200 11.300h1.600v1.600H7.200z']], gear: [['#6b7c8d', 'M6.800 1h2.400l.4 2 1.600.7 1.700-1.200 1.700 1.700-1.200 1.700.7 1.600 2 .4v2.400l-2 .4-.7 1.600 1.200 1.700-1.700 1.700-1.700-1.200-1.600.7-.4 2H6.800l-.4-2-1.600-.7-1.700 1.200-1.700-1.700 1.200-1.700-.7-1.600-2-.4V7.900l2-.4.7-1.600-1.200-1.700 1.700-1.700 1.700 1.200 1.600-.7zM8 6a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5z']], monitor: [['#44566a', 'M1 2h14v10H1zM5 13h6v1.500H5z'], ['#0d2233', 'M2 3h12v8H2z'], ['#59d98e', 'M2.500 7.500h2.500l1.200-3 2 5 1.300-3 .6 1h3.400v1h-4l-.9-1-1.500 3.500-2-4.800-.6 2.300H2.500z']], cloud: [['#4b9be0', 'M4 13a3.300 3.300 0 0 1-.3-6.500A4.500 4.500 0 0 1 12.300 6 3.500 3.500 0 0 1 12 13z']], task: [['#f2b632', 'M2 3h12v11H2z'], ['#fff', 'M3 5h10v8H3z'], ['#2f8f46', 'M4.500 9l1.300-1.300 1.700 1.700 3.200-3.400L12 7.300 7.500 12z']],
     signal: [['#2a6fb8', 'M1 11h2.500v4H1zM5 8h2.500v7H5zM9 5h2.500v10H9zM13 1.500h2.500V15H13z']], battery: [['#44566a', 'M1 4h12v8H1zM13.500 6.300H15v3.400h-1.500z'], ['#fff', 'M2.300 5.300h9.400v5.400H2.300z'], ['#2f8f46', 'M3 6h6v4H3z']],
     printer: [['#6b7c8d', 'M4 1h8v4H4z'], ['#44566a', 'M1 5h14v7H1z'], ['#fff', 'M5 2h6v3H5zM4 9h8v6H4z'], ['#6b7c8d', 'M5.200 10.500h5.600v.9H5.200zM5.200 12.500h5.600v.9H5.200z'], ['#59d98e', 'M12 6.300h1.600v1.200H12z']],
+    search: [['#fff', 'M9.500 1a5.500 5.500 0 1 1-3.300 9.900L2 15l-1-1 4.100-4.200A5.500 5.500 0 0 1 9.500 1zm0 1.400a4.100 4.100 0 1 0 0 8.200a4.100 4.100 0 0 0 0-8.200z']],
     person: [['#dfe7ef', 'M1 16c0-5 3-7 7-7s7 2 7 7z'], ['#dfe7ef', 'M8 1a3.700 3.700 0 1 1 0 7.400A3.700 3.700 0 0 1 8 1z']]
   };
   function icon(name, size = 16, off = false) {
@@ -59,20 +69,27 @@
     (ICONS[name] || ICONS.props).forEach(([f, d]) => put(f, d)); if (off) { put('#fff', 'M7 8h9v8H7z'); put('#333', 'M10.700 9h1.600v3.500h1.900L11.500 15.500 8.800 12.500h1.900z'); } return svg;
   }
 
+  /* Programs use the site's own desktop pictures. Anything without one falls back to the drawn icon above. */
+  const PICTURES = {manager: 'server', aduc: 'aduc', files: 'explorer', browser: 'edge', adapter: 'network', cmd: 'cmd', services: 'services', dns: 'dns', dhcp: 'dhcp', policy: 'gpmc', disks: 'disks', hyperv: 'hyperv', backup: 'backup', cloud: 'cloudconsole', monitoring: 'operations', help: 'connection', desk: 'helpdesk', printers: 'printer', printmgmt: 'printer', events: 'event', firewall: 'firewall', router: 'router', wifi: 'wireless', ups: 'ups', notepad: 'notepad', calc: 'calc', tasks: 'taskmgr', settings: 'control', system: 'system', bin: 'recycle', job: 'projects'};
+  const picture = (app, fallback, size) => { const name = PICTURES[String(app).startsWith('note-') ? 'notepad' : /^(cmd|vm)-/.test(app) ? 'cmd' : app]; return name ? h('img', {src: `${ASSETS}desktop-icons/${name}.svg`, width: size, height: size, alt: ''}) : icon(fallback, size); };
+
   function open({root, device, network, power = device.power, tasks: jobs = [], onClose = () => {}}) {
     const net = () => { try { return network?.() ?? null; } catch { return null; } };
     reading = net; { const d = load(KEY, D.valid, D.create), s = load(SYSTEMS, S.valid, () => fresh(d)); dir = d; sys = s; } if (!Object.hasOwn(sys.machines, device.id)) throw new Error(`PrempehDesktop does not know a machine named ${device.id}.`);
     { const now = net(); commit(Object.keys(sys.machines).reduce((all, id) => S.boot(all, id, now), sys)); } // Every machine that is on asks for an address, not only this one.
     if (training && power && device.id === 'DC-01' && sys.deployment.stage !== 'online') {
+      root.closest('dialog')?.classList.add('at-computer', 'at-setup');
       return window.openCommissioning({root, h, net, state: () => sys, directory: () => dir, commit, onClose});
     }
     const server = device.role !== 'workstation', dc = device.role === 'domain-controller', host = h('div', {class: 'prempeh-desktop'}), shadow = host.attachShadow({mode: 'open'});
     host.style.cssText = 'display:block;width:min(1240px,calc(96vw - 46px));max-width:100%;height:min(760px,calc(100dvh - 150px));min-height:min(360px,70dvh)';
+    const room = root.closest('dialog'); // On the page a computer fills the window, as its own screen would.
+    if (room) { room.classList.add('at-computer'); room.classList.remove('at-setup'); host.style.cssText = 'display:block;width:100%;height:100%'; }
     const link = h('link', {rel: 'stylesheet', href: SHEET}), screen = h('div', {class: 'screen', role: 'application', 'aria-label': `${device.id} screen`}); screen.style.visibility = 'hidden';
     link.onload = link.onerror = () => { screen.style.visibility = ''; screen.querySelector('[data-focus]')?.focus(); };
     shadow.append(link, screen); root.replaceChildren(host);
     let account = null, token = null, windows = [], depth = 10, menu = null, alive = true, onChange = () => {};
-    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); reading = net; commit(window.PrempehPrinting?.advance(sys, net()) ?? sys, dir, true); windows.forEach(w => w.live?.()); }, 1000);
+    const timer = setInterval(() => { if (!host.isConnected) return stop(); shadow.querySelectorAll('[data-clock]').forEach(tick); reading = net; commit(window.PrempehPrinting?.advance(sys, net()) ?? sys, dir, true); windows.forEach(w => w.live?.()); drawTray(); }, 1000);
     const small = () => screen.clientWidth < 640;
     function stop() { if (!alive) return; alive = false; clearInterval(timer); watchers.delete(changed); }
     function changed() { if (alive) onChange(); }
@@ -104,24 +121,47 @@
     function welcome(user) { screen.replaceChildren(h('div', {class: 'lock blur'}, h('div', {class: 'signin'}, h('div', {class: 'avatar'}, icon('person', 74)), h('h2', {}, user.name), h('div', {class: 'spin'}), h('p', {}, 'Welcome')))); setTimeout(() => { if (alive && host.isConnected) desktop(user); }, 900); }
 
     /* ---------- desktop and windows ---------- */
-    let area, tasks, APPS = {}; const allApps = () => ({manager: {title: 'Server Manager', icon: 'server', run: serverManager, on: server}, aduc: {title: 'Active Directory Users and Computers', icon: 'aduc', run: aduc, on: dc}, ...window.PrempehApps(kit)});
+    let area, tasks, tray, APPS = {}; const allApps = () => ({manager: {title: 'Server Manager', icon: 'server', run: serverManager, on: server}, aduc: {title: 'Active Directory Users and Computers', icon: 'aduc', run: aduc, on: dc}, ...window.PrempehApps(kit)});
     const job = t => { leaveQuietly(); t.run(); };
+    const mineKey = () => `${device.id}/${account.logon}`, mySettings = change => { const p = personal(mineKey(), change); if (change && 'wallpaper' in change) paint(); return p; }, paint = () => { area.style.backgroundImage = `url("${wallpaper(mySettings().wallpaper)}")`; };
     const launch = id => { closeMenu(); const w = windows.find(x => x.app === id); if (w) return focus(w); APPS[id].run(); };
     function desktop(user) {
       account = user; APPS = allApps(); area = h('div', {class: 'area'}); tasks = h('div', {class: 'tasks'}); const mine = Object.entries(APPS).filter(([, a]) => a.on), start = h('button', {class: 'start', 'aria-label': 'Start', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); if (menu?.classList.contains('startmenu')) return closeMenu(); startMenu(mine); }}, icon('home', 18));
-      const shortcut = (name, ic, run) => h('button', {class: 'shortcut', ondblclick: run, onkeydown: e => { if (e.key === 'Enter') run(); }, onclick: e => { if (small()) run(); else e.currentTarget.focus(); }}, icon(ic, 40), h('span', {}, name));
-      area.append(h('div', {class: 'icons'}, shortcut('Recycle Bin', 'bin', () => alertBox('Recycle Bin', 'The Recycle Bin is empty.', 'info')), jobs.map(t => shortcut(t.label, 'task', () => job(t))), mine.filter(([id]) => id !== 'manager').map(([id, a]) => shortcut(a.title, a.icon, () => launch(id)))), h('div', {class: 'mark'}, h('b', {}, device.id), h('span', {}, `${dc ? 'Domain controller' : server ? 'Server' : 'Workstation'} · training simulation`)));
-      screen.replaceChildren(area, h('div', {class: 'taskbar'}, start, tasks, clock('short'))); onChange = () => windows.forEach(w => w.refresh?.()); if (server) serverManager();
+      const shortcut = (name, art, run) => h('button', {class: 'shortcut', ondblclick: run, onkeydown: e => { if (e.key === 'Enter') run(); }, onclick: e => { if (small()) run(); else e.currentTarget.focus(); }}, art, h('span', {}, name));
+      area.append(h('div', {class: 'icons'}, shortcut('Recycle Bin', picture('bin', 'bin', 40), () => alertBox('Recycle Bin', 'The Recycle Bin is empty.', 'info')), jobs.map(t => shortcut(t.label, picture('job', 'task', 40), () => job(t))), mine.filter(([id, a]) => id !== 'manager' && !a.extra).map(([id, a]) => shortcut(a.title, picture(id, a.icon, 40), () => launch(id)))), h('div', {class: 'mark'}, h('b', {}, device.id), h('span', {}, `${dc ? 'Domain controller' : server ? 'Server' : 'Workstation'} · training simulation`)));
+      area.addEventListener('contextmenu', e => { if (e.target.closest('.window, .shortcut')) return; popup([['Refresh', () => onChange()], null, ['Open Command Prompt', () => launch('cmd')], ['Task Manager', () => launch('tasks')], null, ['Personalize', () => launch('settings')]], e.clientX, e.clientY); });
+      const tool = (label, name, open) => h('button', {class: 'start', title: label, 'aria-label': label, 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); const again = menu?.dataset.from === label; closeMenu(); if (!again) { open(); menu.dataset.from = label; } }}, icon(name, 16));
+      tray = h('button', {class: 'tray', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); networkPanel(e.currentTarget); }}); paint(); drawTray();
+      screen.replaceChildren(area, h('div', {class: 'taskbar'}, start, tool('Search programs', 'search', () => startMenu(mine)), tasks, tray, h('button', {class: 'when', 'aria-label': 'Calendar', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); calendar(e.currentTarget); }}, clock('short')), h('button', {class: 'peek', title: 'Show desktop', 'aria-label': 'Show desktop', onclick: showDesktop}))); onChange = () => windows.forEach(w => w.refresh?.()); drawTasks(); if (server) serverManager();
+    }
+    /** Minimize everything, or bring back what the last press minimized. */
+    let hidden = [];
+    function showDesktop() { const open = windows.filter(w => !w.owner && !w.el.hidden); if (open.length) { hidden = open; open.forEach(w => { w.el.hidden = true; windows.filter(x => x.owner === w).forEach(x => { x.el.hidden = true; }); }); drawTasks(); } else { const back = hidden.filter(w => windows.includes(w)); hidden = []; back.forEach(w => { windows.filter(x => x.owner === w).forEach(x => { x.el.hidden = false; }); focus(w); }); } }
+    /** The network symbol tells the truth about this machine's cable and address. */
+    function linkState() { const nic = sys.machines[device.id].nic, a = S.present(sys, device.id, net()), at = S.segment(sys, device.id, net()); return {a, good: Boolean(nic.enabled && a && !a.auto && at.name), text: !nic.enabled ? 'Disabled' : !a ? 'Network cable unplugged' : a.auto || !at.name ? 'Connected, no network access' : 'Connected'}; }
+    function drawTray() { if (!tray || !account) return; const {good, text} = linkState(), label = `Network: ${text}`; if (tray.title === label) return; tray.title = label; tray.setAttribute('aria-label', label); tray.replaceChildren(icon(good ? 'lan' : 'lanoff', 16)); }
+    const above = (el, from) => { openMenu(el, 0, null); const s = screen.getBoundingClientRect(), r = from.getBoundingClientRect(); el.style.left = Math.max(0, Math.min(r.right - s.left - el.offsetWidth, s.width - el.offsetWidth)) + 'px'; };
+    function networkPanel(from) { const {a, text} = linkState(); above(h('div', {class: 'startmenu flyout', role: 'menu', 'aria-label': 'Network'}, h('strong', {}, 'Ethernet'), h('p', {}, text), a && h('p', {}, `Address: ${a.ip}`), h('button', {role: 'menuitem', onclick: () => launch('adapter')}, picture('adapter', 'computer', 22), 'Open Network Connections')), from); }
+    function calendar(from) {
+      const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1).getDay(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), day = n => new Date(2023, 0, 1 + n).toLocaleDateString([], {weekday: 'short'}).slice(0, 2);
+      above(h('div', {class: 'startmenu flyout', role: 'menu', tabindex: -1, 'aria-label': 'Calendar'}, h('strong', {}, now.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'})), h('p', {}, now.toLocaleDateString([], {month: 'long', year: 'numeric'})), h('div', {class: 'days'}, [0, 1, 2, 3, 4, 5, 6].map(n => h('b', {}, day(n))), Array.from({length: first}, () => h('span')), Array.from({length: days}, (_, n) => h('span', {class: n + 1 === now.getDate() ? 'today' : ''}, String(n + 1))))), from); menu.focus();
     }
     function startMenu(mine) {
-      openMenu(h('div', {class: 'startmenu', role: 'menu'}, h('strong', {}, account.name), mine.map(([id, a]) => h('button', {role: 'menuitem', onclick: () => launch(id)}, icon(a.icon, 22), a.title)), jobs.map(t => h('button', {role: 'menuitem', onclick: () => job(t)}, icon('task', 22), t.label)), h('hr'), h('button', {role: 'menuitem', onclick: lock}, 'Sign out'), h('button', {role: 'menuitem', onclick: leave}, 'Step away from this computer')), 0, null);
+      const TILES = server ? ['manager', 'aduc', 'dns', 'files', 'cmd', 'services', 'events', 'tasks', 'settings'] : ['files', 'browser', 'desk', 'printers', 'cmd', 'adapter', 'notepad', 'calc', 'settings'], find = h('input', {type: 'search', placeholder: 'Type to find a program', 'aria-label': 'Find a program', autocomplete: 'off', spellcheck: false}), none = h('p', {hidden: true, role: 'status'}, 'No programs found.');
+      const entry = (label, art, run) => h('button', {role: 'menuitem', onclick: run}, art, label), sorted = [...mine].sort((x, y) => x[1].title.localeCompare(y[1].title));
+      const list = h('div', {class: 'apps'}, jobs.map(t => entry(t.label, picture('job', 'task', 24), () => job(t))), sorted.map(([id, a]) => entry(a.title, picture(id, a.icon, 24), () => launch(id))), none);
+      find.oninput = () => { const q = find.value.trim().toLowerCase(), rows = [...list.querySelectorAll('button')]; rows.forEach(b => { b.hidden = !b.textContent.toLowerCase().includes(q); }); none.hidden = rows.some(b => !b.hidden); };
+      find.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); list.querySelector('button:not([hidden])')?.click(); } };
+      const foot = (label, name, run) => h('button', {role: 'menuitem', title: label, onclick: run}, icon(name, 18), h('span', {}, label));
+      const tiles = h('div', {class: 'tiles', 'aria-hidden': 'true'}, h('strong', {}, server ? 'Server tools' : 'Everyday programs'), h('div', {}, TILES.filter(id => APPS[id]?.on).map(id => h('button', {tabindex: -1, onclick: () => launch(id)}, picture(id, APPS[id].icon, 32), h('span', {}, APPS[id].title))))); // The list beside it holds the same programs for the keyboard and screen readers.
+      openMenu(h('div', {class: 'startmenu full', role: 'menu', 'aria-label': 'Start menu'}, h('div', {class: 'foot'}, foot('Sign out', 'person', lock), foot('Step away from this computer', 'exit', leave)), h('div', {class: 'left'}, h('strong', {}, account.name), find, list), tiles), 0, null); if (!small()) find.focus();
     }
     function closeMenu() { menu?.remove(); menu = null; }
     function openMenu(el, x, y) {
       closeMenu(); menu = el; screen.append(el); const s = screen.getBoundingClientRect(), r = el.getBoundingClientRect();
       if (y === null) { el.style.left = '0px'; el.style.bottom = '44px'; } else { el.style.left = Math.max(0, Math.min(x - s.left, s.width - r.width - 4)) + 'px'; el.style.top = Math.max(0, Math.min(y - s.top, s.height - r.height - 4)) + 'px'; }
-      const items = [...el.querySelectorAll('button:not(:disabled)')]; items[0]?.focus();
-      el.onkeydown = e => { const i = items.indexOf(shadow.activeElement); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); } };
+      const all = () => [...el.querySelectorAll('button:not(:disabled):not([hidden]):not([tabindex="-1"])')]; all()[0]?.focus();
+      el.onkeydown = e => { const items = all(), i = items.indexOf(shadow.activeElement); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i < 0 ? e.key === 'ArrowDown' ? 0 : items.length - 1 : i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); } };
     }
     /** items: [label, action, disabled] or null for a line. */
     const popup = (items, x, y) => openMenu(h('div', {class: 'menu', role: 'menu'}, items.map(i => i ? h('button', {role: 'menuitem', disabled: Boolean(i[2]), onclick: () => { closeMenu(); i[1](); }}, i[0]) : h('hr'))), x, y);
@@ -131,16 +171,19 @@
     screen.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const top = windows.filter(w => w.dialog).at(-1); if (menu || account) { e.preventDefault(); e.stopPropagation(); } if (menu) closeMenu(); else top?.close(); });
 
     function focus(w) { w.el.hidden = false; if (w.owner) w.owner.el.style.zIndex = ++depth; w.el.style.zIndex = ++depth; windows.forEach(x => x.el.classList.toggle('active', x === w)); const child = windows.findLast(x => x.owner === w); if (child) return focus(child); drawTasks(); if (!w.el.contains(shadow.activeElement)) w.el.focus(); }
-    function drawTasks() { tasks.replaceChildren(...windows.filter(w => !w.owner).map(w => h('button', {class: w.el.hidden ? '' : 'open', title: w.title, 'aria-label': w.title, onclick: () => { if (!w.el.hidden && w.el.classList.contains('active')) { w.el.hidden = true; drawTasks(); } else focus(w); }}, icon(w.icon, 20), h('span', {}, w.title)))); }
+    function drawTasks() { tasks.replaceChildren(...windows.filter(w => !w.owner).map(w => h('button', {class: w.el.hidden ? '' : 'open', title: w.title, 'aria-label': w.title, onclick: () => { if (!w.el.hidden && w.el.classList.contains('active')) { w.el.hidden = true; drawTasks(); } else focus(w); }}, picture(w.app, w.icon, 22), h('span', {}, w.title)))); }
     function windowed({app, title, icon: ic, width = 760, height = 480, body, dialog = false, max = false, owner = null, refresh, live = null}) {
-      const head = h('div', {class: 'title'}, icon(ic, 16), h('span', {}, title)), el = h('div', {class: `window ${dialog ? 'dialog' : ''} ${max ? 'max' : ''}`, tabindex: -1, role: 'dialog', 'aria-label': title}, head, h('div', {class: 'body'}, body)), w = {app, title, icon: ic, el, dialog, owner, refresh, live};
+      const head = h('div', {class: 'title'}, app ? picture(app, ic, 16) : icon(ic, 16), h('span', {}, title)), el = h('div', {class: `window ${dialog ? 'dialog' : ''} ${max ? 'max' : ''}`, tabindex: -1, role: 'dialog', 'aria-label': title}, head, h('div', {class: 'body'}, body)), w = {app, title, icon: ic, el, dialog, owner, refresh, live};
       w.close = () => { windows.filter(x => x.owner === w).forEach(x => x.close()); el.remove(); windows = windows.filter(x => x !== w); if (owner && windows.includes(owner)) { owner.el.inert = false; focus(owner); } else { drawTasks(); const last = windows.filter(x => !x.el.hidden).at(-1); if (last) focus(last); } };
       const cap = (label, text, run, cls = '') => h('button', {class: `cap ${cls}`, 'aria-label': label, onclick: e => { e.stopPropagation(); run(); }}, text);
       head.append(...(dialog ? [] : [cap('Minimize', '–', () => { el.hidden = true; drawTasks(); }), cap('Maximize', '□', () => el.classList.toggle('max'), 'maxbtn')]), cap('Close', '×', w.close, 'x'));
+      /** Dropping a window on an edge, or Alt and an arrow key, fits it to the top or to half of the screen. */
+      function snap(to) { if (to === 'down') return el.classList.remove('max'); el.classList.toggle('max', to === 'up'); if (to !== 'up') Object.assign(el.style, {left: to === 'left' ? '0px' : '50%', top: '0px', width: '50%', height: '100%'}); }
+      el.addEventListener('keydown', e => { const to = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'}[e.key]; if (!e.altKey || !to || dialog || small()) return; e.preventDefault(); snap(to); });
       head.addEventListener('dblclick', () => !dialog && el.classList.toggle('max'));
       head.addEventListener('pointerdown', e => {
         if (e.target.closest('button') || small() && !dialog || el.classList.contains('max')) return; const x = e.clientX - el.offsetLeft, y = e.clientY - el.offsetTop; head.setPointerCapture(e.pointerId);
-        const drag = m => { el.style.left = Math.max(60 - el.offsetWidth, Math.min(area.clientWidth - 60, m.clientX - x)) + 'px'; el.style.top = Math.max(0, Math.min(area.clientHeight - 32, m.clientY - y)) + 'px'; }, done = () => { head.removeEventListener('pointermove', drag); };
+        const drag = m => { el.style.left = Math.max(60 - el.offsetWidth, Math.min(area.clientWidth - 60, m.clientX - x)) + 'px'; el.style.top = Math.max(0, Math.min(area.clientHeight - 32, m.clientY - y)) + 'px'; }, done = m => { head.removeEventListener('pointermove', drag); if (dialog || m.type !== 'pointerup') return; const r = area.getBoundingClientRect(); if (m.clientY <= r.top + 2) snap('up'); else if (m.clientX <= r.left + 2) snap('left'); else if (m.clientX >= r.right - 3) snap('right'); };
         head.addEventListener('pointermove', drag); head.addEventListener('pointerup', done, {once: true}); head.addEventListener('pointercancel', done, {once: true});
       });
       el.addEventListener('pointerdown', () => { if (!el.classList.contains('active')) focus(w); });
@@ -164,7 +207,7 @@
     function serverManager() {
       let page = 'dash', shown = '', checked = null, w; const nav = h('nav', {class: 'smnav'}), main = h('div', {class: 'smmain'}), crumb = h('span', {}), PAGES = {dash: 'Dashboard', local: 'Local Server', all: 'All Servers', ...(dc ? {adds: 'AD DS', dns: 'DNS'} : {}), files: 'File and Storage Services'};
       const go = id => { page = id; draw(); }, soon = ['Windows PowerShell'];
-      const tools = () => [...Object.entries(APPS).filter(([id, a]) => a.on && id !== 'manager').map(([id, a]) => [a.title, () => launch(id)]), null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
+      const tools = () => [...Object.entries(APPS).filter(([id, a]) => a.on && id !== 'manager' && !a.extra).map(([id, a]) => [a.title, () => launch(id)]), null, ...soon.map(t => [`${t} (not in this lab yet)`, () => {}, true])];
       const roles = dc ? ['adds', 'dns', 'files', 'local', 'all'] : ['files', 'local', 'all'];
       const table = (cols, rows) => h('div', {class: 'gridwrap'}, h('table', {class: 'grid'}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))), ip = S.address(sys, device.id, net())?.ip ?? 'Not connected', running = name => name ? sys.machines[device.id].services[name] : Object.values(sys.machines[device.id].services).every(Boolean), SERVICE = {adds: 'Active Directory', dns: 'DNS'};
       const mark = (state, text) => h('span', {class: `state ${state}`}, text), WORD = {ok: 'Passed', warn: 'Warning', bad: 'Failed', skip: 'Not tested'}, service = name => table(['Service', 'Status'], [[name, running(name) ? mark('ok', 'Running') : mark('bad', 'Stopped')]]);
@@ -308,7 +351,7 @@
       w = dialog(`${o.name} Properties`, o.type, 460, owner, h('div', {class: 'form props'}, tabs, pane, buttons(h('button', {class: 'primary', 'data-focus': true, onclick: () => { if (applyBtn.disabled || apply()) w.close(); }}, 'OK'), h('button', {onclick: () => w.close()}, 'Cancel'), applyBtn)));
     }
 
-    const kit = Object.freeze({h, icon, device, server, windowed, dialog, alertBox, act: (owner, change, title = 'Windows') => attempt(owner, change, title), commit, field, textbox, check: tick2, secret, buttons, popup, menuButton, choose, net, sys: () => sys, dir: () => dir, token: () => token, user: () => account, active: () => shadow.activeElement, top: () => windows.find(w => w.el.classList.contains('active')) ?? null});
+    const kit = Object.freeze({h, icon, device, server, windowed, dialog, alertBox, act: (owner, change, title = 'Windows') => attempt(owner, change, title), commit, field, textbox, check: tick2, secret, buttons, popup, menuButton, choose, net, sys: () => sys, dir: () => dir, token: () => token, user: () => account, active: () => shadow.activeElement, top: () => windows.find(w => w.el.classList.contains('active')) ?? null, windows: () => windows.filter(w => !w.owner), personal: mySettings, WALLPAPERS, wallpaper});
 
     if (power === false) screen.replaceChildren(h('div', {class: 'dark'}, h('p', {}, `${device.id} has no power.`), h('button', {'data-focus': true, onclick: leave}, 'Step away'))); else lock();
     return Object.freeze({close: leaveQuietly});
